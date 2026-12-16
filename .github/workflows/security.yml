@@ -55,6 +55,9 @@ jobs:
   codeql:
     name: Analisis de seguridad CodeQL
     runs-on: ubuntu-latest
+    # Repos privados sin GitHub Advanced Security no pueden subir resultados de
+    # code scanning; el analisis corre pero el upload falla. No debe romper el PR.
+    continue-on-error: true
     permissions:
       contents: read
       security-events: write
