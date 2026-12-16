@@ -63,11 +63,43 @@ jobs:
 
       - name: Publicar resumen de tests en el PR
         if: always()
-        uses: mikepenz/action-junit-report@v4
-        with:
-          report_paths: build/test-results/test/TEST-*.xml
-          check_name: Resultados de Tests
-          require_tests: false
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Resumen nativo de JUnit en $GITHUB_STEP_SUMMARY (sin acciones de
+          # terceros: el repo restringe Actions a una lista de permitidas).
+          {
+            echo "## Resultados de Tests"
+            echo ""
+            echo "| Suite | Tests | Fallos | Errores | Omitidos |"
+            echo "|---|---|---|---|---|"
+
+            TOTAL=0; FAILS=0; ERRS=0; SKIPS=0
+            shopt -s nullglob
+            for f in build/test-results/test/TEST-*.xml; do
+              HEADER="$(head -c 4000 "$f" | tr '\n' ' ' | sed -n 's/.*<testsuite\([^>]*\)>.*/\1/p')"
+              [ -n "$HEADER" ] || continue
+              SUITE="$(echo "$HEADER" | sed -n 's/.* name="\([^"]*\)".*/\1/p')"
+              TESTS="$(echo "$HEADER" | sed -n 's/.* tests="\([0-9]*\)".*/\1/p')"
+              FAILS_N="$(echo "$HEADER" | sed -n 's/.* failures="\([0-9]*\)".*/\1/p')"
+              ERRS_N="$(echo "$HEADER" | sed -n 's/.* errors="\([0-9]*\)".*/\1/p')"
+              SKIPS_N="$(echo "$HEADER" | sed -n 's/.* skipped="\([0-9]*\)".*/\1/p')"
+              echo "| ${SUITE:-$(basename "$f")} | ${TESTS:-0} | ${FAILS_N:-0} | ${ERRS_N:-0} | ${SKIPS_N:-0} |"
+              TOTAL=$((TOTAL + ${TESTS:-0}))
+              FAILS=$((FAILS + ${FAILS_N:-0}))
+              ERRS=$((ERRS + ${ERRS_N:-0}))
+              SKIPS=$((SKIPS + ${SKIPS_N:-0}))
+            done
+
+            echo ""
+            if [ "$FAILS" -eq 0 ] && [ "$ERRS" -eq 0 ]; then
+              echo "**Total: ${TOTAL} tests, 0 fallos, 0 errores, ${SKIPS} omitidos. :white_check_mark:**
+              "
+            else
+              echo "**Total: ${TOTAL} tests, ${FAILS} fallos, ${ERRS} errores, ${SKIPS} omitidos. :x:**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   package:
     name: Empaquetar JAR (bootJar)
