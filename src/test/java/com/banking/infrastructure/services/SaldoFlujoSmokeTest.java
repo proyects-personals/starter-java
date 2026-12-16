@@ -2,6 +2,7 @@ package com.banking.infrastructure.services;
 
 import com.banking.application.use_cases.account.AccountUseCase;
 import com.banking.application.use_cases.movements.MovementsUseCase;
+import com.banking.domain.entity.CuentaEntity;
 import com.banking.domain.entity.TipoMovimiento;
 import com.banking.domain.models.account.AccountRequestModel;
 import com.banking.domain.models.account.AccountResponseModel;
@@ -15,26 +16,55 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Prueba de humo del flujo completo de saldo (mismo camino que los
  * controllers): crear cuenta, depositar, retirar, editar y eliminar;
- * verificando que saldo_inicial no se muta y que el saldo disponible
- * siempre es saldo_inicial + SUM(movimientos).
+ * verificando que el saldo queda persistido en la tabla cuenta
+ * (saldo_actual) y actualizado con cada movimiento, mientras saldo_inicial
+ * se conserva como dato historico.
+ *
+ * Requiere Docker en ejecucion.
  *
  * @author Steveen Cues
  * @version 1.0.0
  */
 @Tag("integration")
 @SpringBootTest
+@Testcontainers
 class SaldoFlujoSmokeTest {
+
+  @Container
+  static PostgreSQLContainer<?> postgres =
+      new PostgreSQLContainer<>("postgres:16-alpine")
+          .withDatabaseName("banking_test")
+          .withUsername("test")
+          .withPassword("test");
+
+  @DynamicPropertySource
+  static void datasourceProps(DynamicPropertyRegistry registry) {
+    registry.add("spring.datasource.url", postgres::getJdbcUrl);
+    registry.add("spring.datasource.username", postgres::getUsername);
+    registry.add("spring.datasource.password", postgres::getPassword);
+  }
 
   @Autowired
   private MovementsUseCase movementsUseCase;
 
   @Autowired
   private AccountUseCase accountUseCase;
+
+  @Autowired
+  private com.banking.infrastructure.persistence.CuentaJpaRepository cuentaJpa;
+
+  @Autowired
+  private com.banking.infrastructure.persistence.MovimientoJpaRepository movimientoJpa;
 
   @Test
   void saldoInicialNoSeMutaConLosMovimientos() {
@@ -86,6 +116,20 @@ class SaldoFlujoSmokeTest {
     // 7. El movimiento de retiro conserva su saldo calculado.
     MovementResponseModel retiroFinal = movementsUseCase.porId(retiro.movimientoId());
     assertThat(retiroFinal.saldo()).isEqualByComparingTo("120.00");
+
+    // 8. El saldo queda PERSISTIDO en la tabla cuenta (saldo_actual) y
+    // coincide con el saldo del ultimo movimiento vigente.
+    CuentaEntity fila = cuentaJpa.findById(numero).orElseThrow();
+    assertThat(fila.getSaldoActual()).isEqualByComparingTo("70.00");
+    assertThat(fila.getSaldoInicial()).isEqualByComparingTo("100.00");
+
+    // 9. La suma de movimientos vigentes + saldo_inicial coincide con el
+    // saldo persistido (consistencia entre tabla cuenta y movimiento).
+    BigDecimal sumaMovimientos =
+        movimientoJpa.findByCuentaNumeroCuentaOrderByFechaAsc(numero).stream()
+            .map(com.banking.domain.entity.MovimientoEntity::getValor)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    assertThat(fila.getSaldoInicial().add(sumaMovimientos)).isEqualByComparingTo(fila.getSaldoActual());
 
     // Limpieza: desactivar la cuenta de prueba.
     accountUseCase.cambiarEstado(numero, false);

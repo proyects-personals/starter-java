@@ -21,7 +21,8 @@ import lombok.Setter;
 
 /**
  * Entidad de cuenta bancaria. PK numero_cuenta; FK cliente_id hacia cliente.
- * El saldo disponible se calcula con los movimientos (no se almacena).
+ * saldo_actual se mantiene actualizado con cada movimiento; saldo_inicial
+ * se conserva como dato historico del momento de apertura.
  *
  * @author Steveen Cues
  * @version 1.0.0
@@ -50,6 +51,11 @@ public class CuentaEntity {
   @NotNull
   @Column(name = "saldo_inicial", nullable = false, precision = 14, scale = 2)
   private BigDecimal saldoInicial;
+
+  /** Saldo vigente de la cuenta; se actualiza con cada movimiento. */
+  @NotNull
+  @Column(name = "saldo_actual", nullable = false, precision = 14, scale = 2)
+  private BigDecimal saldoActual = BigDecimal.ZERO;
 
   @NotNull
   @Column(name = "estado", nullable = false)

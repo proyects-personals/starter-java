@@ -83,6 +83,11 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
     MovimientoEntity movimiento = movementsMapper.toEntity(request, valorConSigno, nuevoSaldo);
     movimiento.setCuenta(cuenta);
     MovimientoEntity guardado = movementsService.guardar(movimiento);
+
+    // El saldo de la cuenta queda persistido y actualizado en la BD.
+    cuenta.setSaldoActual(nuevoSaldo);
+    accountService.guardar(cuenta);
+
     return movementsMapper.toResponseModel(guardado);
   }
   @Override
@@ -114,6 +119,12 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
     movementsMapper.updateEntity(original, request, valorConSigno, saldoFinal);
 
     MovimientoEntity guardado = movementsService.guardar(original);
+
+    // La edicion recalcula y persiste el saldo vigente de la cuenta.
+    CuentaEntity cuenta = original.getCuenta();
+    cuenta.setSaldoActual(saldoFinal);
+    accountService.guardar(cuenta);
+
     return movementsMapper.toResponseModel(guardado);
   }
 
@@ -133,6 +144,11 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
     }
 
     movementsService.eliminar(movimientoId);
+
+    // La eliminacion revierte su efecto y persiste el saldo vigente.
+    CuentaEntity cuenta = original.getCuenta();
+    cuenta.setSaldoActual(saldoRevertido);
+    accountService.guardar(cuenta);
   }
 
   @Override
