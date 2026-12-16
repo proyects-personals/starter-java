@@ -50,6 +50,11 @@ public class MovimientoEntity {
   @Column(name = "movimiento_id")
   private Long movimientoId;
 
+  /**
+   * Cuenta del movimiento: FK numero_cuenta que referencia la PK de la
+   * tabla cuenta. Un movimiento pertenece a una sola cuenta; una cuenta
+   * acumula muchos movimientos (relacion 1:N).
+   */
   @NotNull
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "numero_cuenta", nullable = false, foreignKey = @ForeignKey(name = "fk_movimiento_cuenta"))
