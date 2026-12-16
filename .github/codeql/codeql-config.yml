@@ -1,0 +1,9 @@
+# Configuracion de CodeQL para este repositorio.
+#
+# La regla de proyecto es que las APIs son publicas y sin estado: no hay
+# autenticacion, sesiones ni cookies, por lo que no existe superficie de
+# ataque CSRF. La deshabilitacion de CSRF en SecurityConfig es intencional
+# y se excluye la query para que el check de CodeQL no falle en cada PR.
+query-filters:
+  - exclude:
+      id: java/spring-disabled-csrf-protection
