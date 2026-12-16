@@ -34,6 +34,9 @@ jobs:
 
       # El runner de GitHub ya trae Docker; Testcontainers levanta
       # PostgreSQL 16 real y aplica las migraciones Flyway (V1 esquema + V2 seeders).
+      - name: Dar permisos de ejecucion al wrapper
+        run: chmod +x gradlew
+
       - name: Verificar Docker disponible
         run: docker info --format '{{.ServerVersion}}'
 
