@@ -1,0 +1,93 @@
+package com.banking.infrastructure.services;
+
+import com.banking.application.use_cases.account.AccountUseCase;
+import com.banking.application.use_cases.movements.MovementsUseCase;
+import com.banking.domain.entity.TipoMovimiento;
+import com.banking.domain.models.account.AccountRequestModel;
+import com.banking.domain.models.account.AccountResponseModel;
+import com.banking.domain.models.movements.MovementRequestModel;
+import com.banking.domain.models.movements.MovementResponseModel;
+import com.banking.domain.models.movements.MovementUpdateRequestModel;
+
+import java.math.BigDecimal;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Prueba de humo del flujo completo de saldo (mismo camino que los
+ * controllers): crear cuenta, depositar, retirar, editar y eliminar;
+ * verificando que saldo_inicial no se muta y que el saldo disponible
+ * siempre es saldo_inicial + SUM(movimientos).
+ *
+ * @author Steveen Cues
+ * @version 1.0.0
+ */
+@Tag("integration")
+@SpringBootTest
+class SaldoFlujoSmokeTest {
+
+  @Autowired
+  private MovementsUseCase movementsUseCase;
+
+  @Autowired
+  private AccountUseCase accountUseCase;
+
+  @Test
+  void saldoInicialNoSeMutaConLosMovimientos() {
+    // 1. Crear cuenta con saldo inicial 100 (el use case genera el numero).
+    AccountRequestModel crear =
+        new AccountRequestModel(1L, com.banking.domain.entity.TipoCuenta.AHORROS, new BigDecimal("100.00"), null);
+    AccountResponseModel cuenta = accountUseCase.crear(crear);
+    String numero = cuenta.numeroCuenta();
+    assertThat(numero).isNotNull().hasSize(10);
+
+    // 2. El saldo disponible inicial es el saldo inicial.
+    assertThat(cuenta.saldoDisponible()).isEqualByComparingTo("100.00");
+
+    // 3. Deposito de 50: disponible 150, saldo inicial intacto.
+    MovementResponseModel deposito =
+        movementsUseCase.registrar(new MovementRequestModel(numero, TipoMovimiento.DEPOSITO, new BigDecimal("50.00")));
+    assertThat(deposito.saldo()).isEqualByComparingTo("150.00");
+
+    AccountResponseModel trasDeposito = accountUseCase.porNumero(numero);
+    assertThat(trasDeposito.saldoInicial()).isEqualByComparingTo("100.00");
+    assertThat(trasDeposito.saldoDisponible()).isEqualByComparingTo("150.00");
+
+    // 4. Retiro de 30: disponible 120, saldo inicial intacto.
+    MovementResponseModel retiro =
+        movementsUseCase.registrar(new MovementRequestModel(numero, TipoMovimiento.RETIRO, new BigDecimal("30.00")));
+    assertThat(retiro.saldo()).isEqualByComparingTo("120.00");
+
+    AccountResponseModel trasRetiro = accountUseCase.porNumero(numero);
+    assertThat(trasRetiro.saldoInicial()).isEqualByComparingTo("100.00");
+    assertThat(trasRetiro.saldoDisponible()).isEqualByComparingTo("120.00");
+
+    // 5. Editar el deposito de 50 a 80: disponible 150, saldo inicial intacto.
+    MovementResponseModel editado =
+        movementsUseCase.editar(
+            deposito.movimientoId(), new MovementUpdateRequestModel(TipoMovimiento.DEPOSITO, new BigDecimal("80.00")));
+    assertThat(editado.saldo()).isEqualByComparingTo("150.00");
+
+    AccountResponseModel trasEdicion = accountUseCase.porNumero(numero);
+    assertThat(trasEdicion.saldoInicial()).isEqualByComparingTo("100.00");
+    assertThat(trasEdicion.saldoDisponible()).isEqualByComparingTo("150.00");
+
+    // 6. Eliminar el deposito: disponible 70, saldo inicial intacto.
+    movementsUseCase.eliminar(deposito.movimientoId());
+
+    AccountResponseModel trasEliminacion = accountUseCase.porNumero(numero);
+    assertThat(trasEliminacion.saldoInicial()).isEqualByComparingTo("100.00");
+    assertThat(trasEliminacion.saldoDisponible()).isEqualByComparingTo("70.00");
+
+    // 7. El movimiento de retiro conserva su saldo calculado.
+    MovementResponseModel retiroFinal = movementsUseCase.porId(retiro.movimientoId());
+    assertThat(retiroFinal.saldo()).isEqualByComparingTo("120.00");
+
+    // Limpieza: desactivar la cuenta de prueba.
+    accountUseCase.cambiarEstado(numero, false);
+  }
+}
