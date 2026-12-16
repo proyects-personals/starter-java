@@ -24,7 +24,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Entidad de movimiento. PK movimiento_id; FK numero_cuenta hacia cuenta.
+ * Entidad de movimiento. PK movimiento_id; FK numero_cuenta hacia cuenta y
+ * FK saldo_id hacia la fila de saldo vigente al momento de la operacion.
  * El valor lleva signo: credito (deposito) positivo, debito (retiro)
  * negativo. El saldo es el disponible resultante de la operacion.
  *
@@ -52,6 +53,11 @@ public class MovimientoEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "numero_cuenta", nullable = false, foreignKey = @ForeignKey(name = "fk_movimiento_cuenta"))
   private CuentaEntity cuenta;
+
+  /** Fila de saldo de la cuenta al momento de la operacion (FK saldo_id). */
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "saldo_id", nullable = false, foreignKey = @ForeignKey(name = "fk_movimiento_saldo"))
+  private SaldoEntity saldoRef;
 
   @NotNull
   @Column(name = "fecha", nullable = false)

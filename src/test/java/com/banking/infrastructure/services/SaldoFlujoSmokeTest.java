@@ -66,6 +66,9 @@ class SaldoFlujoSmokeTest {
   @Autowired
   private com.banking.infrastructure.persistence.MovimientoJpaRepository movimientoJpa;
 
+  @Autowired
+  private com.banking.infrastructure.persistence.SaldoJpaRepository saldoJpa;
+
   @Test
   void saldoInicialNoSeMutaConLosMovimientos() {
     // 1. Crear cuenta con saldo inicial 100 (el use case genera el numero).
@@ -117,21 +120,52 @@ class SaldoFlujoSmokeTest {
     MovementResponseModel retiroFinal = movementsUseCase.porId(retiro.movimientoId());
     assertThat(retiroFinal.saldo()).isEqualByComparingTo("120.00");
 
-    // 8. El saldo queda PERSISTIDO en la tabla cuenta (saldo_actual) y
+    // 8-10. Persistencia: tabla cuenta, tabla relacionada saldo y
+    // consistencia con los movimientos vigentes.
+    verificarPersistencia(numero);
+
+    // Limpieza: desactivar la cuenta de prueba.
+    accountUseCase.cambiarEstado(numero, false);
+  }
+
+  /** Verifica el estado persistido en cuenta, saldo y movimiento. */
+  private void verificarPersistencia(String numero) {
+    // El saldo queda PERSISTIDO en la tabla cuenta (saldo_actual) y
     // coincide con el saldo del ultimo movimiento vigente.
     CuentaEntity fila = cuentaJpa.findById(numero).orElseThrow();
     assertThat(fila.getSaldoActual()).isEqualByComparingTo("70.00");
     assertThat(fila.getSaldoInicial()).isEqualByComparingTo("100.00");
 
-    // 9. La suma de movimientos vigentes + saldo_inicial coincide con el
-    // saldo persistido (consistencia entre tabla cuenta y movimiento).
+    // La cuenta referencia su fila de saldo (FK saldo_id) y esta concentra
+    // saldo_inicial historico, saldo_actual vigente y los totales de
+    // creditos y debitos actualizados con cada movimiento.
+    com.banking.domain.entity.SaldoEntity saldoFila =
+        saldoJpa.findByCuentaNumeroCuenta(numero).orElseThrow();
+    assertThat(saldoFila.getSaldoId()).isNotNull();
+    assertThat(saldoFila.getSaldoInicial()).isEqualByComparingTo("100.00");
+    assertThat(saldoFila.getSaldoActual()).isEqualByComparingTo("70.00");
+    // El deposito fue eliminado al final del flujo, asi que solo queda el
+    // retiro de 30 vigente: los totales recalculados desde los movimientos
+    // vigentes cumplen saldo_actual = saldo_inicial + creditos - debitos
+    // (100 + 0 - 30 = 70).
+    assertThat(saldoFila.getTotalCreditos()).isEqualByComparingTo("0.00");
+    assertThat(saldoFila.getTotalDebitos()).isEqualByComparingTo("30.00");
+
+    // Cada movimiento vigente referencia su cuenta y su fila de saldo
+    // (FK saldo_id).
+    var movimientos = movimientoJpa.findByCuentaNumeroCuentaOrderByFechaAsc(numero);
+    assertThat(movimientos).allSatisfy(m -> {
+      assertThat(m.getSaldoRef()).isNotNull();
+      assertThat(m.getSaldoRef().getSaldoId()).isEqualTo(saldoFila.getSaldoId());
+    });
+
+    // La suma de movimientos vigentes + saldo_inicial coincide con el
+    // saldo persistido (consistencia entre cuenta, saldo y movimiento).
     BigDecimal sumaMovimientos =
-        movimientoJpa.findByCuentaNumeroCuentaOrderByFechaAsc(numero).stream()
+        movimientos.stream()
             .map(com.banking.domain.entity.MovimientoEntity::getValor)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
     assertThat(fila.getSaldoInicial().add(sumaMovimientos)).isEqualByComparingTo(fila.getSaldoActual());
-
-    // Limpieza: desactivar la cuenta de prueba.
-    accountUseCase.cambiarEstado(numero, false);
+    assertThat(saldoFila.getSaldoInicial().add(sumaMovimientos)).isEqualByComparingTo(saldoFila.getSaldoActual());
   }
 }

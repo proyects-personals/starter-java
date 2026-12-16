@@ -1,8 +1,10 @@
 package com.banking.infrastructure.services.account;
 
 import com.banking.domain.entity.CuentaEntity;
+import com.banking.domain.entity.SaldoEntity;
 import com.banking.infrastructure.persistence.ClienteJpaRepository;
 import com.banking.infrastructure.persistence.CuentaJpaRepository;
+import com.banking.infrastructure.persistence.SaldoJpaRepository;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -27,10 +29,13 @@ public class AccountService extends AccountServiceAbstract {
 
   private final CuentaJpaRepository jpa;
   private final ClienteJpaRepository clienteJpa;
+  private final SaldoJpaRepository saldoJpa;
 
-  public AccountService(CuentaJpaRepository jpa, ClienteJpaRepository clienteJpa) {
+  public AccountService(
+      CuentaJpaRepository jpa, ClienteJpaRepository clienteJpa, SaldoJpaRepository saldoJpa) {
     this.jpa = jpa;
     this.clienteJpa = clienteJpa;
+    this.saldoJpa = saldoJpa;
   }
 
   @Override
@@ -44,12 +49,29 @@ public class AccountService extends AccountServiceAbstract {
     entity.setCliente(cuenta.getCliente());
     if (nueva) {
       // Una cuenta nueva arranca con el saldo inicial como saldo actual.
-      entity.setSaldoActual(cuenta.getSaldoInicial());
+      entity.setSaldoActual(entity.getSaldoInicial());
     } else if (cuenta.getSaldoActual() != null) {
       // Las actualizaciones (tipo/estado) preservan el saldo vigente.
       entity.setSaldoActual(cuenta.getSaldoActual());
     }
-    return jpa.save(entity);
+
+    // La cuenta se persiste primero (la FK saldo_id de cuenta apunta a la
+    // fila de saldo, que se crea/actualiza a continuacion).
+    CuentaEntity guardada = jpa.save(entity);
+
+    // La fila de saldo (tabla relacionada, PK saldo_id) se crea junto con
+    // la cuenta y se mantiene sincronizada en cada guardado.
+    SaldoEntity saldo =
+        saldoJpa
+            .findByCuentaNumeroCuenta(guardada.getNumeroCuenta())
+            .orElseGet(SaldoEntity::new);
+    saldo.setCuenta(guardada);
+    saldo.setSaldoInicial(guardada.getSaldoInicial());
+    saldo.setSaldoActual(guardada.getSaldoActual());
+    saldo = saldoJpa.save(saldo);
+    guardada.setSaldo(saldo);
+
+    return guardada;
   }
 
   @Override
