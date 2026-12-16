@@ -3,7 +3,7 @@ spring-boot = "3.3.5"
 springdoc = "2.6.0"
 lombok = "1.18.34"
 openpdf = "1.3.42"
-testcontainers = "1.21.3"
+testcontainers = "2.0.5"
 junit = "5.10.2"
 archunit = "1.3.0"
 
@@ -24,8 +24,8 @@ openpdf = { module = "com.github.librepdf:openpdf", version.ref = "openpdf" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 mockito-core = { module = "org.mockito:mockito-core" }
-testcontainers-junit = { module = "org.testcontainers:junit-jupiter", version.ref = "testcontainers" }
-testcontainers-postgresql = { module = "org.testcontainers:postgresql", version.ref = "testcontainers" }
+testcontainers-junit = { module = "org.testcontainers:testcontainers-junit-jupiter", version.ref = "testcontainers" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql", version.ref = "testcontainers" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 
 [plugins]
