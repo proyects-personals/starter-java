@@ -1,5 +1,6 @@
 package com.banking.application.mappers.movements;
 
+import com.banking.application.mappers.account.AccountMapper;
 import com.banking.domain.entity.MovimientoEntity;
 import com.banking.domain.models.movements.MovementRequestModel;
 import com.banking.domain.models.movements.MovementResponseModel;
@@ -11,7 +12,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Mapper del modulo movements: transforma Request Models en
- * MovimientoEntity y MovimientoEntity en Response Models. Centraliza las
+ * MovimientoEntity y MovimientoEntity en Response Models. Usa el
+ * AccountMapper para anidar la cuenta en las respuestas. Centraliza las
  * conversiones; no contiene logica de negocio ni accede a la base de datos.
  *
  * @author Steveen Cues
@@ -19,6 +21,12 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class MovementsMapper {
+
+  private final AccountMapper accountMapper;
+
+  public MovementsMapper(AccountMapper accountMapper) {
+    this.accountMapper = accountMapper;
+  }
 
   /** Convierte el Request Model en una entidad nueva (sin cuenta ni id). */
   public MovimientoEntity toEntity(MovementRequestModel request, BigDecimal valorConSigno) {
@@ -38,11 +46,12 @@ public class MovementsMapper {
     entity.setValor(valorConSigno);
   }
 
-  /** Convierte la entidad persistida en el Response Model. */
+  /** Convierte la entidad persistida en el Response Model (cuenta anidada). */
   public MovementResponseModel toResponseModel(MovimientoEntity entity) {
+    var cuenta = entity.getCuenta();
     return new MovementResponseModel(
         entity.getMovimientoId(),
-        entity.getCuenta() != null ? entity.getCuenta().getNumeroCuenta() : null,
+        cuenta != null ? accountMapper.toResponseModel(cuenta) : null,
         entity.getFecha(),
         entity.getTipoMovimiento(),
         entity.getValor(),
