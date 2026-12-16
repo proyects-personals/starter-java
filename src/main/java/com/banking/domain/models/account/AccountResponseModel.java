@@ -5,8 +5,8 @@ import com.banking.domain.entity.TipoCuenta;
 import java.math.BigDecimal;
 
 /**
- * Response Model de cuenta. El saldo disponible se calcula con los
- * movimientos registrados.
+ * Response Model de cuenta. El saldo disponible proviene de la columna
+ * saldo_actual, mantenida con cada movimiento.
  *
  * @author Steveen Cues
  * @version 1.0.0

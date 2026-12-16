@@ -36,11 +36,19 @@ public class AccountService extends AccountServiceAbstract {
   @Override
   public CuentaEntity guardar(CuentaEntity cuenta) {
     CuentaEntity entity = jpa.findById(cuenta.getNumeroCuenta()).orElseGet(CuentaEntity::new);
+    boolean nueva = entity.getNumeroCuenta() == null;
     entity.setNumeroCuenta(cuenta.getNumeroCuenta());
     entity.setTipoCuenta(cuenta.getTipoCuenta());
     entity.setSaldoInicial(cuenta.getSaldoInicial());
     entity.setEstado(cuenta.getEstado());
     entity.setCliente(cuenta.getCliente());
+    if (nueva) {
+      // Una cuenta nueva arranca con el saldo inicial como saldo actual.
+      entity.setSaldoActual(cuenta.getSaldoInicial());
+    } else if (cuenta.getSaldoActual() != null) {
+      // Las actualizaciones (tipo/estado) preservan el saldo vigente.
+      entity.setSaldoActual(cuenta.getSaldoActual());
+    }
     return jpa.save(entity);
   }
 

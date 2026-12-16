@@ -45,7 +45,7 @@ public class AccountRepository extends AccountRepositoryAbstract {
             .buscarClienteOpcional(clienteId)
             .orElseThrow(() -> new IllegalArgumentException("Cliente " + clienteId + " no existe")));
     CuentaEntity guardada = accountService.guardar(entity);
-    return accountMapper.toResponseModel(guardada, guardada.getSaldoInicial());
+    return accountMapper.toResponseModel(guardada);
   }
 
   @Override
@@ -56,7 +56,7 @@ public class AccountRepository extends AccountRepositoryAbstract {
             .orElseThrow(() -> new CuentaNoEncontradaException(numeroCuenta));
     accountMapper.updateEntity(actual, request);
     CuentaEntity guardada = accountService.guardar(actual);
-    return accountMapper.toResponseModel(guardada, accountService.saldoDisponible(numeroCuenta));
+    return accountMapper.toResponseModel(guardada);
   }
 
   @Override
@@ -67,31 +67,25 @@ public class AccountRepository extends AccountRepositoryAbstract {
             .orElseThrow(() -> new CuentaNoEncontradaException(numeroCuenta));
     actual.setEstado(estado);
     CuentaEntity guardada = accountService.guardar(actual);
-    return accountMapper.toResponseModel(guardada, accountService.saldoDisponible(numeroCuenta));
+    return accountMapper.toResponseModel(guardada);
   }
 
   @Override
   @Transactional(readOnly = true)
   public Optional<AccountResponseModel> buscarPorNumero(String numeroCuenta) {
-    return accountService
-        .buscarPorNumero(numeroCuenta)
-        .map(c -> accountMapper.toResponseModel(c, accountService.saldoDisponible(numeroCuenta)));
+    return accountService.buscarPorNumero(numeroCuenta).map(accountMapper::toResponseModel);
   }
 
   @Override
   @Transactional(readOnly = true)
   public Page<AccountResponseModel> listar(Pageable pageable) {
-    return accountService
-        .listar(pageable)
-        .map(c -> accountMapper.toResponseModel(c, accountService.saldoDisponible(c.getNumeroCuenta())));
+    return accountService.listar(pageable).map(accountMapper::toResponseModel);
   }
 
   @Override
   @Transactional(readOnly = true)
   public Page<AccountResponseModel> listarPorCliente(Long clienteId, Pageable pageable) {
-    return accountService
-        .listarPorCliente(clienteId, pageable)
-        .map(c -> accountMapper.toResponseModel(c, accountService.saldoDisponible(c.getNumeroCuenta())));
+    return accountService.listarPorCliente(clienteId, pageable).map(accountMapper::toResponseModel);
   }
 
   @Override

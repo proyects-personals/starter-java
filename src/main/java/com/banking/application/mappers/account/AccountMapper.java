@@ -38,14 +38,14 @@ public class AccountMapper {
     }
   }
 
-  /** Convierte la entidad persistida en el Response Model. */
-  public AccountResponseModel toResponseModel(CuentaEntity entity, java.math.BigDecimal saldoDisponible) {
+  /** Convierte la entidad persistida en el Response Model (saldo desde saldo_actual). */
+  public AccountResponseModel toResponseModel(CuentaEntity entity) {
     return new AccountResponseModel(
         entity.getNumeroCuenta(),
         entity.getCliente() != null ? entity.getCliente().getPersonaId() : null,
         entity.getTipoCuenta(),
         entity.getSaldoInicial(),
-        saldoDisponible,
+        entity.getSaldoActual(),
         entity.getEstado());
   }
 }
