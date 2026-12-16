@@ -40,7 +40,32 @@ jobs:
       - name: Verificar Docker disponible
         run: docker info --format '{{.ServerVersion}}'
 
+      # Docker Hub puede rechazar los pulls anonimos desde las IPs compartidas
+      # de los runners (401 "authentication required"). Se precarga la imagen
+      # con reintentos via docker CLI para que Testcontainers la encuentre
+      # local y no necesite descargarla durante los tests.
+      - name: Precargar imagen de PostgreSQL (con reintentos)
+        run: |
+          set -euo pipefail
+          ok=false
+          for i in 1 2 3; do
+            if docker pull postgres:16-alpine; then
+              ok=true
+              break
+            fi
+            echo "Reintento $i de docker pull postgres:16-alpine..."
+            sleep 20
+          done
+          if [ "$ok" != "true" ]; then
+            echo "::error::No se pudo descargar postgres:16-alpine desde Docker Hub"
+            exit 1
+          fi
+
+      # Ryuk (el resource reaper de Testcontainers) exige otro pull y es
+      # innecesario en runners efimeros: el contenedor se destruye con la VM.
       - name: Tests de integracion (incluye los unitarios)
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: ./gradlew test -PincludeIntegration=true --console=plain
 
       - name: Subir reporte de Tests de Integracion
