@@ -24,7 +24,7 @@ public class SecurityConfig {
     // CSRF deshabilitado a proposito: las APIs bancarias son publicas y sin
     // estado (no hay cookies de sesion ni autenticacion), por lo que no hay
     // superficie de ataque CSRF. Regla de proyecto: no agregar auth.
-    // lgtm[java/spring-disabled-csrf-protection]
+    // lgtm [java/spring-disabled-csrf-protection]
     http.csrf(csrf -> csrf.disable())
         .cors(cors -> cors.configurationSource(corsConfigurationSource()))
         .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
