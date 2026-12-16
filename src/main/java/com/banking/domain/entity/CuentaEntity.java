@@ -15,8 +15,6 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 
-import java.math.BigDecimal;
-
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -49,15 +47,6 @@ public class CuentaEntity {
   @Enumerated(EnumType.STRING)
   @Column(name = "tipo_cuenta", nullable = false, length = 20)
   private TipoCuenta tipoCuenta;
-
-  @NotNull
-  @Column(name = "saldo_inicial", nullable = false, precision = 14, scale = 2)
-  private BigDecimal saldoInicial;
-
-  /** Saldo vigente de la cuenta; se actualiza con cada movimiento. */
-  @NotNull
-  @Column(name = "saldo_actual", nullable = false, precision = 14, scale = 2)
-  private BigDecimal saldoActual = BigDecimal.ZERO;
 
   /** Saldo de la cuenta (tabla relacionada saldo: inicial y actual). */
   @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)

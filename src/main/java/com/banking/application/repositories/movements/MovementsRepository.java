@@ -84,7 +84,7 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
     BigDecimal valorConSigno =
         request.tipoMovimiento() == TipoMovimiento.RETIRO ? valorAbsoluto.negate() : valorAbsoluto;
 
-    MovimientoEntity movimiento = movementsMapper.toEntity(request, valorConSigno, nuevoSaldo);
+    MovimientoEntity movimiento = movementsMapper.toEntity(request, valorConSigno);
     movimiento.setCuenta(cuenta);
     // FK saldo_id: la fila de saldo vigente de la cuenta al operar. Si la
     // cuenta cargada no la tiene hidratada, se recupera del servicio.
@@ -102,11 +102,9 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
     movimiento.setSaldoRef(saldoVigente);
     MovimientoEntity guardado = movementsService.guardar(movimiento);
 
-    // El saldo queda persistido y actualizado en la BD (tabla cuenta y su
-    // tabla relacionada saldo, con los totales de creditos y debitos).
-    cuenta.setSaldoActual(nuevoSaldo);
-    accountService.guardar(cuenta);
-    actualizarFilaSaldo(cuenta);
+    // El saldo queda persistido y actualizado en la tabla saldo (unica
+    // fuente del saldo vigente y de los totales).
+    actualizarFilaSaldo(cuenta, nuevoSaldo);
 
     return movementsMapper.toResponseModel(guardado);
   }
@@ -136,19 +134,17 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
 
     BigDecimal valorConSigno =
         request.tipoMovimiento() == TipoMovimiento.RETIRO ? nuevoValor.negate() : nuevoValor;
-    movementsMapper.updateEntity(original, request, valorConSigno, saldoFinal);
+    movementsMapper.updateEntity(original, request, valorConSigno);
 
     // FK saldo_id: referencia fresca a la fila de saldo vigente.
     CuentaEntity cuenta = original.getCuenta();
     original.setSaldoRef(cuenta.getSaldo());
     MovimientoEntity guardado = movementsService.guardar(original);
 
-    // La edicion recalcula y persiste el saldo vigente (tabla cuenta y su
-    // tabla relacionada saldo): revierte el efecto del valor original y
+    // La edicion recalcula y persiste el saldo vigente en la tabla saldo
+    // (unica fuente del saldo): revierte el efecto del valor original y
     // aplica el del nuevo.
-    cuenta.setSaldoActual(saldoFinal);
-    accountService.guardar(cuenta);
-    actualizarFilaSaldo(cuenta);
+    actualizarFilaSaldo(cuenta, saldoRevertido.add(valorConSigno));
 
     return movementsMapper.toResponseModel(guardado);
   }
@@ -173,11 +169,10 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
     original.setSaldoRef(cuenta.getSaldo());
     movementsService.eliminar(movimientoId);
 
-    // La eliminacion revierte su efecto y persiste el saldo vigente (tabla
-    // cuenta y su tabla relacionada saldo).
-    cuenta.setSaldoActual(saldoRevertido);
-    accountService.guardar(cuenta);
-    actualizarFilaSaldo(cuenta);
+    // La eliminacion revierte su efecto y persiste el saldo vigente en la
+    // tabla saldo (unica fuente del saldo).
+    BigDecimal saldoFinal = saldoRevertido;
+    actualizarFilaSaldo(cuenta, saldoFinal);
   }
 
   @Override
@@ -222,8 +217,9 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
         movimientos.removeIf(m -> m.getFecha().isAfter(fin));
       }
 
-      // Saldo disponible acumulado: saldo inicial mas los movimientos previos.
-      BigDecimal saldoAcumulado = cuenta.getSaldoInicial();
+      // Saldo disponible acumulado: saldo inicial (de la tabla saldo) mas
+      // los movimientos previos.
+      BigDecimal saldoAcumulado = cuenta.getSaldo().getSaldoInicial();
       movimientos.sort(Comparator.comparing(MovimientoEntity::getFecha));
 
       for (MovimientoEntity m : movimientos) {
@@ -234,7 +230,7 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
                 cliente.getNombre(),
                 cuenta.getNumeroCuenta(),
                 cuenta.getTipoCuenta().name(),
-                cuenta.getSaldoInicial(),
+                cuenta.getSaldo().getSaldoInicial(),
                 cuenta.getEstado(),
                 m.getValor(),
                 saldoAcumulado));
@@ -267,7 +263,7 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
                     new MovementReportModel.CuentaResumen(
                         c.getNumeroCuenta(),
                         c.getTipoCuenta().name(),
-                        c.getSaldoInicial(),
+                        c.getSaldo() != null ? c.getSaldo().getSaldoInicial() : null,
                         accountService.saldoDisponible(c.getNumeroCuenta()),
                         c.getEstado()))
             .toList();
@@ -335,11 +331,12 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
 
   /**
    * Actualiza la fila de saldo de la tabla relacionada saldo (PK saldo_id,
-   * FK numero_cuenta): saldo_actual vigente y totales de creditos y
-   * debitos recalculados desde los movimientos vigentes, de modo que
-   * siempre se cumple saldo_actual = saldo_inicial + creditos - debitos.
+   * FK numero_cuenta), unica fuente del saldo: saldo_actual vigente y
+   * totales de creditos y debitos recalculados desde los movimientos
+   * vigentes, de modo que siempre se cumple saldo_actual = saldo_inicial +
+   * creditos - debitos.
    */
-  private void actualizarFilaSaldo(CuentaEntity cuenta) {
+  private void actualizarFilaSaldo(CuentaEntity cuenta, BigDecimal saldoFinal) {
     String numero = cuenta.getNumeroCuenta();
     com.banking.domain.entity.SaldoEntity saldo =
         saldoService
@@ -348,10 +345,10 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
               com.banking.domain.entity.SaldoEntity nuevo =
                   new com.banking.domain.entity.SaldoEntity();
               nuevo.setCuenta(cuenta);
-              nuevo.setSaldoInicial(cuenta.getSaldoInicial());
+              nuevo.setSaldoInicial(saldoFinal);
               return nuevo;
             });
-    saldo.setSaldoActual(cuenta.getSaldoActual());
+    saldo.setSaldoActual(saldoFinal);
     saldo.setTotalCreditos(movementsService.totalCreditos(numero));
     saldo.setTotalDebitos(movementsService.totalDebitos(numero));
     saldoService.guardar(saldo);

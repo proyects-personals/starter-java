@@ -27,7 +27,8 @@ import lombok.Setter;
  * Entidad de movimiento. PK movimiento_id; FK numero_cuenta hacia cuenta y
  * FK saldo_id hacia la fila de saldo vigente al momento de la operacion.
  * El valor lleva signo: credito (deposito) positivo, debito (retiro)
- * negativo. El saldo es el disponible resultante de la operacion.
+ * negativo. El saldo resultante se deriva de la fila de saldo referenciada
+ * (no se almacena en el movimiento).
  *
  * @author Steveen Cues
  * @version 1.0.0
@@ -71,10 +72,6 @@ public class MovimientoEntity {
   @NotNull
   @Column(name = "valor", nullable = false, precision = 14, scale = 2)
   private BigDecimal valor;
-
-  @NotNull
-  @Column(name = "saldo", nullable = false, precision = 14, scale = 2)
-  private BigDecimal saldo;
 
   @PrePersist
   void prePersist() {

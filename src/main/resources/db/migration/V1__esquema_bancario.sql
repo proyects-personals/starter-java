@@ -38,13 +38,12 @@ CREATE INDEX idx_saldo_cuenta ON saldo (numero_cuenta);
 CREATE TABLE cuenta (
     numero_cuenta VARCHAR(20) PRIMARY KEY,
     tipo_cuenta   VARCHAR(20)   NOT NULL,
-    saldo_inicial NUMERIC(14,2) NOT NULL CHECK (saldo_inicial >= 0),
-    saldo_actual  NUMERIC(14,2) NOT NULL DEFAULT 0.00 CHECK (saldo_actual >= 0),
     saldo_id      BIGINT,
     estado        BOOLEAN       NOT NULL DEFAULT TRUE,
     cliente_id    BIGINT        NOT NULL,
     CONSTRAINT fk_cuenta_cliente FOREIGN KEY (cliente_id) REFERENCES cliente (cliente_id),
     CONSTRAINT fk_cuenta_saldo FOREIGN KEY (saldo_id) REFERENCES saldo (saldo_id),
+    CONSTRAINT uq_cuenta_saldo UNIQUE (saldo_id),
     CONSTRAINT ck_cuenta_tipo CHECK (tipo_cuenta IN ('AHORROS', 'CORRIENTE'))
 );
 
@@ -58,7 +57,6 @@ CREATE TABLE movimiento (
     fecha           TIMESTAMP     NOT NULL DEFAULT NOW(),
     tipo_movimiento VARCHAR(20)   NOT NULL,
     valor           NUMERIC(14,2) NOT NULL CHECK (valor <> 0),
-    saldo           NUMERIC(14,2) NOT NULL,
     CONSTRAINT fk_movimiento_cuenta FOREIGN KEY (numero_cuenta) REFERENCES cuenta (numero_cuenta),
     CONSTRAINT fk_movimiento_saldo FOREIGN KEY (saldo_id) REFERENCES saldo (saldo_id),
     CONSTRAINT ck_movimiento_tipo CHECK (tipo_movimiento IN ('DEPOSITO', 'RETIRO'))

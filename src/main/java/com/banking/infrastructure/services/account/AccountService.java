@@ -44,30 +44,29 @@ public class AccountService extends AccountServiceAbstract {
     boolean nueva = entity.getNumeroCuenta() == null;
     entity.setNumeroCuenta(cuenta.getNumeroCuenta());
     entity.setTipoCuenta(cuenta.getTipoCuenta());
-    entity.setSaldoInicial(cuenta.getSaldoInicial());
     entity.setEstado(cuenta.getEstado());
     entity.setCliente(cuenta.getCliente());
-    if (nueva) {
-      // Una cuenta nueva arranca con el saldo inicial como saldo actual.
-      entity.setSaldoActual(entity.getSaldoInicial());
-    } else if (cuenta.getSaldoActual() != null) {
-      // Las actualizaciones (tipo/estado) preservan el saldo vigente.
-      entity.setSaldoActual(cuenta.getSaldoActual());
-    }
 
     // La cuenta se persiste primero (la FK saldo_id de cuenta apunta a la
     // fila de saldo, que se crea/actualiza a continuacion).
     CuentaEntity guardada = jpa.save(entity);
 
-    // La fila de saldo (tabla relacionada, PK saldo_id) se crea junto con
-    // la cuenta y se mantiene sincronizada en cada guardado.
+    // La fila de saldo (tabla relacionada, PK saldo_id) es la unica fuente
+    // del saldo: se crea junto con la cuenta y se mantiene sincronizada en
+    // cada guardado.
     SaldoEntity saldo =
         saldoJpa
             .findByCuentaNumeroCuenta(guardada.getNumeroCuenta())
             .orElseGet(SaldoEntity::new);
     saldo.setCuenta(guardada);
-    saldo.setSaldoInicial(guardada.getSaldoInicial());
-    saldo.setSaldoActual(guardada.getSaldoActual());
+    if (nueva) {
+      // Una cuenta nueva arranca con el saldo inicial como saldo actual.
+      saldo.setSaldoInicial(cuenta.getSaldo().getSaldoInicial());
+      saldo.setSaldoActual(cuenta.getSaldo().getSaldoInicial());
+    } else if (cuenta.getSaldo() != null) {
+      saldo.setSaldoInicial(cuenta.getSaldo().getSaldoInicial());
+      saldo.setSaldoActual(cuenta.getSaldo().getSaldoActual());
+    }
     saldo = saldoJpa.save(saldo);
     guardada.setSaldo(saldo);
 
