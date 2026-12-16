@@ -23,8 +23,8 @@ public class SecurityConfig {
   public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
     // CSRF deshabilitado a proposito: las APIs bancarias son publicas y sin
     // estado (no hay cookies de sesion ni autenticacion), por lo que no hay
-    // superficie de ataque CSRF. Regla de proyecto: no agregar auth.
-    // lgtm [java/spring-disabled-csrf-protection]
+    // superficie de ataque CSRF. Regla de proyecto: no agregar auth. La
+    // query se excluye en .github/codeql/codeql-config.yml.
     http.csrf(csrf -> csrf.disable())
         .cors(cors -> cors.configurationSource(corsConfigurationSource()))
         .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
