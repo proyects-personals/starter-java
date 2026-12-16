@@ -37,11 +37,17 @@ class MovementsControllerWebTest {
 
   @Test
   void registrarMovimientoResponde201() throws Exception {
+    var cliente = new com.banking.domain.models.client.ClientResponseModel(
+        1L, "Jose Lema", "Otavalo sn y principal", "098254785", true);
+    var cuenta = new com.banking.domain.models.account.AccountResponseModel(
+        "478758", cliente, com.banking.domain.entity.TipoCuenta.AHORROS,
+        new BigDecimal("2000.00"), new BigDecimal("700.00"), true);
+
     when(movementsUseCase.registrar(any()))
         .thenReturn(
             new MovementResponseModel(
                 1L,
-                "478758",
+                cuenta,
                 LocalDateTime.now(),
                 TipoMovimiento.DEPOSITO,
                 new BigDecimal("600.00"),
@@ -60,6 +66,8 @@ class MovementsControllerWebTest {
         .perform(post("/api/v1/movimientos").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.movimientoId").value(1))
+        .andExpect(jsonPath("$.cuenta.numeroCuenta").value("478758"))
+        .andExpect(jsonPath("$.cuenta.cliente.nombre").value("Jose Lema"))
         .andExpect(jsonPath("$.valor").value(600.00))
         .andExpect(jsonPath("$.saldo").value(700.00));
   }

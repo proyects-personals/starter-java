@@ -45,9 +45,17 @@ public class AccountMapper {
 
   /** Convierte la entidad persistida en el Response Model (saldo desde la tabla saldo). */
   public AccountResponseModel toResponseModel(CuentaEntity entity) {
+    var cliente = entity.getCliente();
     return new AccountResponseModel(
         entity.getNumeroCuenta(),
-        entity.getCliente() != null ? entity.getCliente().getPersonaId() : null,
+        cliente != null
+            ? new com.banking.domain.models.client.ClientResponseModel(
+                cliente.getPersonaId(),
+                cliente.getNombre(),
+                cliente.getDireccion(),
+                cliente.getTelefono(),
+                cliente.getEstado())
+            : null,
         entity.getTipoCuenta(),
         entity.getSaldo() != null ? entity.getSaldo().getSaldoInicial() : null,
         entity.getSaldo() != null ? entity.getSaldo().getSaldoActual() : null,

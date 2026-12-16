@@ -92,7 +92,7 @@
               "mode": "raw",
               "raw": "{\n  \"clienteId\": 1,\n  \"tipoCuenta\": \"CORRIENTE\",\n  \"saldoInicial\": 1000.00\n}"
             },
-            "description": "El numero de cuenta se genera automaticamente (10 digitos). Las cuentas del enunciado (478758, 225487, 495878, 496825, 585545) ya estan sembradas."
+            "description": "El numero de cuenta se genera automaticamente (10 digitos). Si saldoInicial > 0 se registra ademas como DEPOSITO de apertura en movimientos y actualiza la tabla saldo. Respuesta con el cliente anidado:\n\n{\n  \"numeroCuenta\": \"1234567890\",\n  \"cliente\": {\n    \"clienteId\": 1,\n    \"nombre\": \"Jose Lema\",\n    \"direccion\": \"Otavalo sn y principal\",\n    \"telefono\": \"098254785\",\n    \"estado\": true\n  },\n  \"tipoCuenta\": \"CORRIENTE\",\n  \"saldoInicial\": 1000.00,\n  \"saldoDisponible\": 2000.00,\n  \"estado\": true\n}\n\n(saldoDisponible = saldoInicial + deposito de apertura). Las cuentas del enunciado (478758, 225487, 495878, 496825, 585545) ya estan sembradas."
           }
         },
         {
@@ -162,7 +162,7 @@
               "mode": "raw",
               "raw": "{\n  \"numeroCuenta\": \"225487\",\n  \"tipoMovimiento\": \"DEPOSITO\",\n  \"valor\": 600.00\n}"
             },
-            "description": "Caso de uso 4: deposito de 600 sobre 225487 (saldo 100 -> 700). El valor se almacena positivo."
+            "description": "Caso de uso 4: deposito de 600 sobre 225487 (saldo 100 -> 700). El valor se almacena positivo. Valida contra saldo_actual de la tabla saldo. Respuesta con la cuenta y su cliente anidados:\n\n{\n  \"movimientoId\": 2,\n  \"cuenta\": {\n    \"numeroCuenta\": \"225487\",\n    \"cliente\": {\n      \"clienteId\": 2,\n      \"nombre\": \"Marianela Montalvo\",\n      \"direccion\": \"Amazonas y NNUU\",\n      \"telefono\": \"097548965\",\n      \"estado\": true\n    },\n    \"tipoCuenta\": \"CORRIENTE\",\n    \"saldoInicial\": 100.00,\n    \"saldoDisponible\": 700.00,\n    \"estado\": true\n  },\n  \"fecha\": \"2026-12-16T10:16:10\",\n  \"tipoMovimiento\": \"DEPOSITO\",\n  \"valor\": 600.00,\n  \"saldo\": 700.00\n}"
           }
         },
         {
@@ -175,7 +175,7 @@
               "mode": "raw",
               "raw": "{\n  \"numeroCuenta\": \"478758\",\n  \"tipoMovimiento\": \"RETIRO\",\n  \"valor\": 575.00\n}"
             },
-            "description": "Caso de uso 4: retiro de 575 sobre 478758 (saldo 2000 -> 1425). El valor se almacena negativo (-575.00)."
+            "description": "Caso de uso 4: retiro de 575 sobre 478758 (saldo 2000 -> 1425). El valor se almacena negativo (-575.00). Si el valor del movimiento es mayor que el saldo_actual de la tabla saldo, responde 409 y NO registra el movimiento."
           }
         },
         {
@@ -188,7 +188,7 @@
               "mode": "raw",
               "raw": "{\n  \"numeroCuenta\": \"496825\",\n  \"tipoMovimiento\": \"RETIRO\",\n  \"valor\": 100.00\n}"
             },
-            "description": "La cuenta 496825 tiene saldo 0: responde 409 con mensaje \"Saldo no disponible\"."
+            "description": "La cuenta 496825 tiene saldo_actual 0: como el valor del movimiento (100) es mayor que el saldo_actual, responde 409 con mensaje \"Saldo no disponible\" y el movimiento NO se registra."
           }
         },
         {
@@ -203,7 +203,8 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/movimientos/1"
-          }
+          },
+          "description": "Devuelve el movimiento con su cuenta y cliente anidados (misma estructura que el registro)."
         },
         {
           "name": "Movimientos de una cuenta",

@@ -50,11 +50,22 @@ class MovementsUseCaseTest {
     movementsUseCase = new MovementsUseCase(movementsRepository);
   }
 
+  private com.banking.domain.models.account.AccountResponseModel cuentaModel(String numero) {
+    return new com.banking.domain.models.account.AccountResponseModel(
+        numero,
+        new com.banking.domain.models.client.ClientResponseModel(
+            1L, "Jose Lema", "Otavalo sn y principal", "098254785", true),
+        TipoMovimiento.DEPOSITO != null ? com.banking.domain.entity.TipoCuenta.AHORROS : null,
+        new BigDecimal("2000.00"),
+        new BigDecimal("2050.00"),
+        true);
+  }
+
   @Test
   @DisplayName("Deposito correcto: valor positivo y saldo incrementado")
   void depositoCorrecto() {
     when(movementsRepository.registrar(any(MovementRequestModel.class)))
-        .thenReturn(new MovementResponseModel(1L, "478758", LocalDateTime.now(), TipoMovimiento.DEPOSITO,
+        .thenReturn(new MovementResponseModel(1L, cuentaModel("478758"), LocalDateTime.now(), TipoMovimiento.DEPOSITO,
             new BigDecimal("50.00"), new BigDecimal("2050.00")));
 
     MovementResponseModel response =
@@ -63,6 +74,8 @@ class MovementsUseCaseTest {
 
     assertThat(response.valor()).isEqualByComparingTo("50.00");
     assertThat(response.saldo()).isEqualByComparingTo("2050.00");
+    assertThat(response.cuenta().numeroCuenta()).isEqualTo("478758");
+    assertThat(response.cuenta().cliente().nombre()).isEqualTo("Jose Lema");
   }
 
   @Test
@@ -72,8 +85,8 @@ class MovementsUseCaseTest {
         .thenAnswer(
             inv -> {
               MovementRequestModel req = inv.getArgument(0);
-              return new MovementResponseModel(1L, req.numeroCuenta(), LocalDateTime.now(), req.tipoMovimiento(),
-                  req.valor().negate(), new BigDecimal("60.00"));
+              return new MovementResponseModel(1L, cuentaModel(req.numeroCuenta()), LocalDateTime.now(),
+                  req.tipoMovimiento(), req.valor().negate(), new BigDecimal("60.00"));
             });
 
     MovementResponseModel response =
@@ -120,7 +133,7 @@ class MovementsUseCaseTest {
   @DisplayName("Editar movimiento recalcula el saldo")
   void editarMovimiento() {
     when(movementsRepository.editar(eq(1L), any(MovementUpdateRequestModel.class)))
-        .thenReturn(new MovementResponseModel(1L, "478758", LocalDateTime.now(), TipoMovimiento.DEPOSITO,
+        .thenReturn(new MovementResponseModel(1L, cuentaModel("478758"), LocalDateTime.now(), TipoMovimiento.DEPOSITO,
             new BigDecimal("80.00"), new BigDecimal("180.00")));
 
     MovementResponseModel response =
