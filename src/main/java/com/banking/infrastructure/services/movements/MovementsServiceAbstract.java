@@ -3,6 +3,7 @@ package com.banking.infrastructure.services.movements;
 import com.banking.domain.entity.MovimientoEntity;
 import com.banking.domain.entity.TipoMovimiento;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -38,4 +39,10 @@ public abstract class MovementsServiceAbstract {
       Pageable pageable);
 
   public abstract void eliminar(Long movimientoId);
+
+  /** Suma de los valores positivos (depositos) vigentes de una cuenta. */
+  public abstract BigDecimal totalCreditos(String numeroCuenta);
+
+  /** Suma de los valores absolutos de los retiros vigentes de una cuenta. */
+  public abstract BigDecimal totalDebitos(String numeroCuenta);
 }

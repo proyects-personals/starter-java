@@ -6,6 +6,7 @@ import com.banking.infrastructure.persistence.MovimientoJpaRepository;
 
 import jakarta.persistence.criteria.Predicate;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +45,9 @@ public class MovementsService extends MovementsServiceAbstract {
             : jpa.findById(movimiento.getMovimientoId()).orElseThrow();
     if (entity.getCuenta() == null) {
       entity.setCuenta(movimiento.getCuenta());
+    }
+    if (entity.getSaldoRef() == null) {
+      entity.setSaldoRef(movimiento.getSaldoRef());
     }
     entity.setFecha(movimiento.getFecha());
     entity.setTipoMovimiento(movimiento.getTipoMovimiento());
@@ -106,5 +110,19 @@ public class MovementsService extends MovementsServiceAbstract {
   @Override
   public void eliminar(Long movimientoId) {
     jpa.deleteById(movimientoId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public BigDecimal totalCreditos(String numeroCuenta) {
+    BigDecimal total = jpa.sumarCreditos(numeroCuenta);
+    return total != null ? total : BigDecimal.ZERO;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public BigDecimal totalDebitos(String numeroCuenta) {
+    BigDecimal total = jpa.sumarDebitos(numeroCuenta);
+    return total != null ? total : BigDecimal.ZERO;
   }
 }

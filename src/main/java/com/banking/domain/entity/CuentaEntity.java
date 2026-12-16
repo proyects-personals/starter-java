@@ -1,5 +1,6 @@
 package com.banking.domain.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 
@@ -20,9 +22,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Entidad de cuenta bancaria. PK numero_cuenta; FK cliente_id hacia cliente.
- * saldo_actual se mantiene actualizado con cada movimiento; saldo_inicial
- * se conserva como dato historico del momento de apertura.
+ * Entidad de cuenta bancaria. PK numero_cuenta; FK cliente_id hacia cliente
+ * y FK saldo_id hacia la tabla saldo, donde viven saldo_inicial y
+ * saldo_actual (actualizado con cada movimiento).
  *
  * @author Steveen Cues
  * @version 1.0.0
@@ -56,6 +58,14 @@ public class CuentaEntity {
   @NotNull
   @Column(name = "saldo_actual", nullable = false, precision = 14, scale = 2)
   private BigDecimal saldoActual = BigDecimal.ZERO;
+
+  /** Saldo de la cuenta (tabla relacionada saldo: inicial y actual). */
+  @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+  @JoinColumn(
+      name = "saldo_id",
+      unique = true,
+      foreignKey = @ForeignKey(name = "fk_cuenta_saldo"))
+  private SaldoEntity saldo;
 
   @NotNull
   @Column(name = "estado", nullable = false)
