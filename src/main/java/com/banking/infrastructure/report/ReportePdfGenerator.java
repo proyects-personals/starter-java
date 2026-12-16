@@ -82,7 +82,7 @@ public class ReportePdfGenerator {
         addRow(
             table,
             m.fecha() != null ? m.fecha().format(FMT) : "-",
-            safe(m.numeroCuenta()),
+            m.cuenta() != null ? safe(m.cuenta().numeroCuenta()) : "-",
             m.tipoMovimiento() != null ? m.tipoMovimiento().name() : "-",
             m.valor() != null ? m.valor().toPlainString() : "-",
             m.saldo() != null ? m.saldo().toPlainString() : "-");

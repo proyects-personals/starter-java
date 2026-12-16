@@ -55,6 +55,11 @@ class AccountUseCaseTest {
     return cliente;
   }
 
+  private com.banking.domain.models.client.ClientResponseModel clienteModel() {
+    return new com.banking.domain.models.client.ClientResponseModel(
+        1L, "Jose Lema", "Otavalo sn y principal", "098254785", true);
+  }
+
   @Test
   @DisplayName("Crear cuenta correctamente con numero unico de 10 digitos")
   void crearCuentaCorrectamente() {
@@ -65,12 +70,13 @@ class AccountUseCaseTest {
             inv -> {
               AccountRequestModel req = inv.getArgument(0);
               return new AccountResponseModel(
-                  req.numeroCuenta(), 1L, req.tipoCuenta(), req.saldoInicial(), req.saldoInicial(), true);
+                  req.numeroCuenta(), clienteModel(), req.tipoCuenta(), req.saldoInicial(), req.saldoInicial(), true);
             });
 
     AccountResponseModel response = accountUseCase.crear(request());
 
     assertThat(response.numeroCuenta()).hasSize(10);
+    assertThat(response.cliente().clienteId()).isEqualTo(1L);
     assertThat(response.saldoInicial()).isEqualByComparingTo("100.00");
     assertThat(response.saldoDisponible()).isEqualByComparingTo("100.00");
     assertThat(response.estado()).isTrue();
@@ -95,11 +101,17 @@ class AccountUseCaseTest {
         .thenReturn(
             Optional.of(
                 new AccountResponseModel(
-                    "478758", 1L, TipoCuenta.AHORROS, new BigDecimal("2000.00"), new BigDecimal("1425.00"), true)));
+                    "478758",
+                    clienteModel(),
+                    TipoCuenta.AHORROS,
+                    new BigDecimal("2000.00"),
+                    new BigDecimal("1425.00"),
+                    true)));
 
     AccountResponseModel response = accountUseCase.porNumero("478758");
 
     assertThat(response.numeroCuenta()).isEqualTo("478758");
+    assertThat(response.cliente().nombre()).isEqualTo("Jose Lema");
     assertThat(response.saldoDisponible()).isEqualByComparingTo("1425.00");
   }
 }

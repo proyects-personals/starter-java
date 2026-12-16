@@ -1,12 +1,15 @@
 package com.banking.application.repositories.account;
 
 import com.banking.application.mappers.account.AccountMapper;
+import com.banking.application.repositories.movements.MovementsRepositoryAbstract;
 import com.banking.application.shared.exception.CuentaNoEncontradaException;
 import com.banking.domain.entity.ClienteEntity;
 import com.banking.domain.entity.CuentaEntity;
+import com.banking.domain.entity.TipoMovimiento;
 import com.banking.domain.models.account.AccountRequestModel;
 import com.banking.domain.models.account.AccountResponseModel;
 import com.banking.domain.models.account.AccountUpdateRequestModel;
+import com.banking.domain.models.movements.MovementRequestModel;
 import com.banking.infrastructure.services.account.AccountServiceAbstract;
 
 import java.math.BigDecimal;
@@ -31,10 +34,15 @@ public class AccountRepository extends AccountRepositoryAbstract {
 
   private final AccountServiceAbstract accountService;
   private final AccountMapper accountMapper;
+  private final MovementsRepositoryAbstract movementsRepository;
 
-  public AccountRepository(AccountServiceAbstract accountService, AccountMapper accountMapper) {
+  public AccountRepository(
+      AccountServiceAbstract accountService,
+      AccountMapper accountMapper,
+      MovementsRepositoryAbstract movementsRepository) {
     this.accountService = accountService;
     this.accountMapper = accountMapper;
+    this.movementsRepository = movementsRepository;
   }
 
   @Override
@@ -45,7 +53,16 @@ public class AccountRepository extends AccountRepositoryAbstract {
             .buscarClienteOpcional(clienteId)
             .orElseThrow(() -> new IllegalArgumentException("Cliente " + clienteId + " no existe")));
     CuentaEntity guardada = accountService.guardar(entity);
-    return accountMapper.toResponseModel(guardada);
+
+    // El saldo inicial mayor a cero se registra como deposito de apertura:
+    // queda trazado en movimientos y actualiza la fila de saldo.
+    if (request.saldoInicial() != null && request.saldoInicial().signum() > 0) {
+      movementsRepository.registrar(
+          new MovementRequestModel(
+              guardada.getNumeroCuenta(), TipoMovimiento.DEPOSITO, request.saldoInicial()));
+    }
+
+    return accountMapper.toResponseModel(accountService.buscarPorNumero(guardada.getNumeroCuenta()).orElseThrow());
   }
   @Override
   public AccountResponseModel actualizar(String numeroCuenta, AccountUpdateRequestModel request) {

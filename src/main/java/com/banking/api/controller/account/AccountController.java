@@ -4,6 +4,7 @@ import com.banking.application.use_cases.account.AccountUseCase;
 import com.banking.domain.dto.account.AccountResponse;
 import com.banking.domain.dto.account.CreateAccountRequest;
 import com.banking.domain.dto.account.UpdateAccountRequest;
+import com.banking.domain.dto.client.ClientResponse;
 import com.banking.domain.models.account.AccountRequestModel;
 import com.banking.domain.models.account.AccountResponseModel;
 import com.banking.domain.models.account.AccountUpdateRequestModel;
@@ -53,7 +54,12 @@ public class AccountController {
   }
 
   @PostMapping
-  @Operation(summary = "Crear cuenta", description = "Genera un numero de cuenta unico de 10 digitos")
+  @Operation(
+      summary = "Crear cuenta",
+      description =
+          "Genera un numero de cuenta unico de 10 digitos. Si saldoInicial > 0 se registra ademas "
+              + "como DEPOSITO de apertura en movimientos y actualiza la tabla saldo. "
+              + "La respuesta incluye el cliente anidado como objeto.")
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Cuenta creada"),
     @ApiResponse(responseCode = "400", description = "Datos invalidos"),
@@ -115,9 +121,13 @@ public class AccountController {
 
   /** Response Model -> DTO HTTP. */
   private AccountResponse toDto(AccountResponseModel model) {
+    var cliente = model.cliente();
     return new AccountResponse(
         model.numeroCuenta(),
-        model.clienteId(),
+        cliente != null
+            ? new ClientResponse(
+                cliente.clienteId(), cliente.nombre(), cliente.direccion(), cliente.telefono(), cliente.estado())
+            : null,
         model.tipoCuenta(),
         model.saldoInicial(),
         model.saldoDisponible(),

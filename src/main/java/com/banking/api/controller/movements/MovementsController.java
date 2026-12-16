@@ -1,9 +1,12 @@
 package com.banking.api.controller.movements;
 
 import com.banking.application.use_cases.movements.MovementsUseCase;
+import com.banking.domain.dto.account.AccountResponse;
+import com.banking.domain.dto.client.ClientResponse;
 import com.banking.domain.dto.movements.CreateMovementRequest;
 import com.banking.domain.dto.movements.MovementResponse;
 import com.banking.domain.dto.movements.UpdateMovementRequest;
+import com.banking.domain.models.account.AccountResponseModel;
 import com.banking.domain.models.movements.MovementListItemModel;
 import com.banking.domain.models.movements.MovementRequestModel;
 import com.banking.domain.models.movements.MovementResponseModel;
@@ -59,7 +62,11 @@ public class MovementsController {
   @PostMapping
   @Operation(
       summary = "Registrar movimiento",
-      description = "Credito (deposito) positivo, debito (retiro) negativo; valida saldo disponible")
+      description =
+          "Credito (deposito) positivo, debito (retiro) negativo; valida contra el saldo_actual de "
+              + "la tabla saldo: si el valor del retiro supera el saldo_actual responde 409 \"Saldo no "
+              + "disponible\" y el movimiento no se registra. La respuesta incluye la cuenta y su "
+              + "cliente anidados como objetos.")
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Movimiento registrado"),
     @ApiResponse(responseCode = "400", description = "Valor invalido o cuenta inactiva"),
@@ -144,13 +151,29 @@ public class MovementsController {
 
   /** Response Model -> DTO HTTP. */
   private MovementResponse toDto(MovementResponseModel model) {
+    var cuenta = model.cuenta();
     return new MovementResponse(
         model.movimientoId(),
-        model.numeroCuenta(),
+        cuenta != null ? toCuentaDto(cuenta) : null,
         model.fecha(),
         model.tipoMovimiento(),
         model.valor(),
         model.saldo());
+  }
+
+  /** Response Model de cuenta -> DTO HTTP (con cliente anidado). */
+  private AccountResponse toCuentaDto(AccountResponseModel model) {
+    var cliente = model.cliente();
+    return new AccountResponse(
+        model.numeroCuenta(),
+        cliente != null
+            ? new ClientResponse(
+                cliente.clienteId(), cliente.nombre(), cliente.direccion(), cliente.telefono(), cliente.estado())
+            : null,
+        model.tipoCuenta(),
+        model.saldoInicial(),
+        model.saldoDisponible(),
+        model.estado());
   }
 
   private ListadoMovementResponse toListadoDto(MovementListItemModel f) {
