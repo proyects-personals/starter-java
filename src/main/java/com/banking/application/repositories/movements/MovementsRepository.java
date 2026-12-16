@@ -14,6 +14,7 @@ import com.banking.domain.models.movements.MovementRequestModel;
 import com.banking.domain.models.movements.MovementResponseModel;
 import com.banking.domain.models.movements.MovementUpdateRequestModel;
 import com.banking.infrastructure.services.account.AccountServiceAbstract;
+import com.banking.infrastructure.services.account.SaldoServiceAbstract;
 import com.banking.infrastructure.services.client.ClientServiceAbstract;
 import com.banking.infrastructure.services.movements.MovementsServiceAbstract;
 
@@ -44,6 +45,7 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
   private final MovementsServiceAbstract movementsService;
   private final AccountServiceAbstract accountService;
   private final ClientServiceAbstract clientService;
+  private final SaldoServiceAbstract saldoService;
   private final MovementsMapper movementsMapper;
   private final com.banking.infrastructure.report.ReportePdfGenerator pdfGenerator;
 
@@ -51,11 +53,13 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
       MovementsServiceAbstract movementsService,
       AccountServiceAbstract accountService,
       ClientServiceAbstract clientService,
+      SaldoServiceAbstract saldoService,
       MovementsMapper movementsMapper,
       com.banking.infrastructure.report.ReportePdfGenerator pdfGenerator) {
     this.movementsService = movementsService;
     this.accountService = accountService;
     this.clientService = clientService;
+    this.saldoService = saldoService;
     this.movementsMapper = movementsMapper;
     this.pdfGenerator = pdfGenerator;
   }
@@ -82,11 +86,27 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
 
     MovimientoEntity movimiento = movementsMapper.toEntity(request, valorConSigno, nuevoSaldo);
     movimiento.setCuenta(cuenta);
+    // FK saldo_id: la fila de saldo vigente de la cuenta al operar. Si la
+    // cuenta cargada no la tiene hidratada, se recupera del servicio.
+    com.banking.domain.entity.SaldoEntity saldoVigente = cuenta.getSaldo();
+    if (saldoVigente == null) {
+      saldoVigente =
+          saldoService
+              .buscarPorNumeroCuenta(cuenta.getNumeroCuenta())
+              .orElseThrow(
+                  () ->
+                      new com.banking.application.shared.exception.TransaccionInvalidaException(
+                          "La cuenta no tiene una fila de saldo asociada"));
+      cuenta.setSaldo(saldoVigente);
+    }
+    movimiento.setSaldoRef(saldoVigente);
     MovimientoEntity guardado = movementsService.guardar(movimiento);
 
-    // El saldo de la cuenta queda persistido y actualizado en la BD.
+    // El saldo queda persistido y actualizado en la BD (tabla cuenta y su
+    // tabla relacionada saldo, con los totales de creditos y debitos).
     cuenta.setSaldoActual(nuevoSaldo);
     accountService.guardar(cuenta);
+    actualizarFilaSaldo(cuenta);
 
     return movementsMapper.toResponseModel(guardado);
   }
@@ -118,12 +138,17 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
         request.tipoMovimiento() == TipoMovimiento.RETIRO ? nuevoValor.negate() : nuevoValor;
     movementsMapper.updateEntity(original, request, valorConSigno, saldoFinal);
 
+    // FK saldo_id: referencia fresca a la fila de saldo vigente.
+    CuentaEntity cuenta = original.getCuenta();
+    original.setSaldoRef(cuenta.getSaldo());
     MovimientoEntity guardado = movementsService.guardar(original);
 
-    // La edicion recalcula y persiste el saldo vigente de la cuenta.
-    CuentaEntity cuenta = original.getCuenta();
+    // La edicion recalcula y persiste el saldo vigente (tabla cuenta y su
+    // tabla relacionada saldo): revierte el efecto del valor original y
+    // aplica el del nuevo.
     cuenta.setSaldoActual(saldoFinal);
     accountService.guardar(cuenta);
+    actualizarFilaSaldo(cuenta);
 
     return movementsMapper.toResponseModel(guardado);
   }
@@ -143,12 +168,16 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
       throw TransaccionInvalidaException.eliminacionSaldoNegativo();
     }
 
+    // FK saldo_id: referencia fresca a la fila de saldo vigente.
+    CuentaEntity cuenta = original.getCuenta();
+    original.setSaldoRef(cuenta.getSaldo());
     movementsService.eliminar(movimientoId);
 
-    // La eliminacion revierte su efecto y persiste el saldo vigente.
-    CuentaEntity cuenta = original.getCuenta();
+    // La eliminacion revierte su efecto y persiste el saldo vigente (tabla
+    // cuenta y su tabla relacionada saldo).
     cuenta.setSaldoActual(saldoRevertido);
     accountService.guardar(cuenta);
+    actualizarFilaSaldo(cuenta);
   }
 
   @Override
@@ -302,5 +331,30 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
     BigDecimal saldoDisponible = accountService.saldoDisponible(original.getCuenta().getNumeroCuenta());
     // El valor ya lleva signo: restarlo revierte su efecto.
     return saldoDisponible.subtract(original.getValor());
+  }
+
+  /**
+   * Actualiza la fila de saldo de la tabla relacionada saldo (PK saldo_id,
+   * FK numero_cuenta): saldo_actual vigente y totales de creditos y
+   * debitos recalculados desde los movimientos vigentes, de modo que
+   * siempre se cumple saldo_actual = saldo_inicial + creditos - debitos.
+   */
+  private void actualizarFilaSaldo(CuentaEntity cuenta) {
+    String numero = cuenta.getNumeroCuenta();
+    com.banking.domain.entity.SaldoEntity saldo =
+        saldoService
+            .buscarPorNumeroCuenta(numero)
+            .orElseGet(() -> {
+              com.banking.domain.entity.SaldoEntity nuevo =
+                  new com.banking.domain.entity.SaldoEntity();
+              nuevo.setCuenta(cuenta);
+              nuevo.setSaldoInicial(cuenta.getSaldoInicial());
+              return nuevo;
+            });
+    saldo.setSaldoActual(cuenta.getSaldoActual());
+    saldo.setTotalCreditos(movementsService.totalCreditos(numero));
+    saldo.setTotalDebitos(movementsService.totalDebitos(numero));
+    saldoService.guardar(saldo);
+    cuenta.setSaldo(saldo);
   }
 }

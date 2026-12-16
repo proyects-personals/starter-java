@@ -33,61 +33,110 @@ SELECT p.persona_id, '$2a$10$.ITPD3pcFKwNzlRyWoPG..69DBQJYEMiouQSrYChnZLYDeyMHLG
 FROM persona p WHERE p.identificacion = 'OSOR-001'
 ON CONFLICT (cliente_id) DO NOTHING;
 
--- ===== Caso 2: cuentas =====
--- saldo_actual arranca igual al saldo_inicial; los movimientos del caso 4
--- lo dejan en el valor final indicado (se actualiza con cada movimiento).
-INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, estado, cliente_id)
-SELECT '478758', 'AHORROS', 2000.00, 2000.00, TRUE, c.cliente_id
-FROM cliente c JOIN persona p ON p.persona_id = c.cliente_id WHERE p.identificacion = 'LEMA-001'
+-- ===== Caso 2: saldos y cuentas =====
+-- Cada cuenta tiene su fila en la tabla saldo (FK saldo_id): concentra
+-- saldo_inicial (historico) y saldo_actual (vigente). Los movimientos del
+-- caso 4 actualizan saldo_actual y quedan ligados a su fila de saldo.
+
+INSERT INTO saldo (numero_cuenta, saldo_inicial, saldo_actual, total_creditos, total_debitos)
+SELECT '478758', 2000.00, 2000.00, 0.00, 0.00
+WHERE NOT EXISTS (SELECT 1 FROM saldo WHERE numero_cuenta = '478758');
+
+INSERT INTO saldo (numero_cuenta, saldo_inicial, saldo_actual, total_creditos, total_debitos)
+SELECT '225487', 100.00, 100.00, 0.00, 0.00
+WHERE NOT EXISTS (SELECT 1 FROM saldo WHERE numero_cuenta = '225487');
+
+INSERT INTO saldo (numero_cuenta, saldo_inicial, saldo_actual, total_creditos, total_debitos)
+SELECT '495878', 0.00, 0.00, 0.00, 0.00
+WHERE NOT EXISTS (SELECT 1 FROM saldo WHERE numero_cuenta = '495878');
+
+INSERT INTO saldo (numero_cuenta, saldo_inicial, saldo_actual, total_creditos, total_debitos)
+SELECT '496825', 540.00, 540.00, 0.00, 0.00
+WHERE NOT EXISTS (SELECT 1 FROM saldo WHERE numero_cuenta = '496825');
+
+INSERT INTO saldo (numero_cuenta, saldo_inicial, saldo_actual, total_creditos, total_debitos)
+SELECT '585545', 1000.00, 1000.00, 0.00, 0.00
+WHERE NOT EXISTS (SELECT 1 FROM saldo WHERE numero_cuenta = '585545');
+
+INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, saldo_id, estado, cliente_id)
+SELECT '478758', 'AHORROS', 2000.00, 2000.00, s.saldo_id, TRUE, c.cliente_id
+FROM cliente c
+JOIN persona p ON p.persona_id = c.cliente_id
+JOIN saldo s ON s.numero_cuenta = '478758'
+WHERE p.identificacion = 'LEMA-001'
 ON CONFLICT (numero_cuenta) DO NOTHING;
 
-INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, estado, cliente_id)
-SELECT '225487', 'CORRIENTE', 100.00, 100.00, TRUE, c.cliente_id
-FROM cliente c JOIN persona p ON p.persona_id = c.cliente_id WHERE p.identificacion = 'MONT-001'
+INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, saldo_id, estado, cliente_id)
+SELECT '225487', 'CORRIENTE', 100.00, 100.00, s.saldo_id, TRUE, c.cliente_id
+FROM cliente c
+JOIN persona p ON p.persona_id = c.cliente_id
+JOIN saldo s ON s.numero_cuenta = '225487'
+WHERE p.identificacion = 'MONT-001'
 ON CONFLICT (numero_cuenta) DO NOTHING;
 
-INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, estado, cliente_id)
-SELECT '495878', 'AHORROS', 0.00, 0.00, TRUE, c.cliente_id
-FROM cliente c JOIN persona p ON p.persona_id = c.cliente_id WHERE p.identificacion = 'OSOR-001'
+INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, saldo_id, estado, cliente_id)
+SELECT '495878', 'AHORROS', 0.00, 0.00, s.saldo_id, TRUE, c.cliente_id
+FROM cliente c
+JOIN persona p ON p.persona_id = c.cliente_id
+JOIN saldo s ON s.numero_cuenta = '495878'
+WHERE p.identificacion = 'OSOR-001'
 ON CONFLICT (numero_cuenta) DO NOTHING;
 
-INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, estado, cliente_id)
-SELECT '496825', 'AHORROS', 540.00, 540.00, TRUE, c.cliente_id
-FROM cliente c JOIN persona p ON p.persona_id = c.cliente_id WHERE p.identificacion = 'MONT-001'
+INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, saldo_id, estado, cliente_id)
+SELECT '496825', 'AHORROS', 540.00, 540.00, s.saldo_id, TRUE, c.cliente_id
+FROM cliente c
+JOIN persona p ON p.persona_id = c.cliente_id
+JOIN saldo s ON s.numero_cuenta = '496825'
+WHERE p.identificacion = 'MONT-001'
 ON CONFLICT (numero_cuenta) DO NOTHING;
 
 -- ===== Caso 3: cuenta corriente adicional para Jose Lema =====
-INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, estado, cliente_id)
-SELECT '585545', 'CORRIENTE', 1000.00, 1000.00, TRUE, c.cliente_id
-FROM cliente c JOIN persona p ON p.persona_id = c.cliente_id WHERE p.identificacion = 'LEMA-001'
+INSERT INTO saldo (numero_cuenta, saldo_inicial, saldo_actual, total_creditos, total_debitos)
+SELECT '585545', 1000.00, 1000.00, 0.00, 0.00
+WHERE NOT EXISTS (SELECT 1 FROM saldo WHERE numero_cuenta = '585545');
+
+INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, saldo_id, estado, cliente_id)
+SELECT '585545', 'CORRIENTE', 1000.00, 1000.00, s.saldo_id, TRUE, c.cliente_id
+FROM cliente c
+JOIN persona p ON p.persona_id = c.cliente_id
+JOIN saldo s ON s.numero_cuenta = '585545'
+WHERE p.identificacion = 'LEMA-001'
 ON CONFLICT (numero_cuenta) DO NOTHING;
 
 -- ===== Caso 4: movimientos (credito positivo, debito negativo) =====
--- Cada movimiento actualiza tambien el saldo_actual de su cuenta.
-INSERT INTO movimiento (numero_cuenta, fecha, tipo_movimiento, valor, saldo)
-SELECT '478758', NOW() - INTERVAL '5 hours', 'RETIRO', -575.00, 1425.00
-FROM cuenta WHERE numero_cuenta = '478758'
+-- Cada movimiento queda ligado a su cuenta y a su fila de saldo; el
+-- saldo_actual de la tabla saldo refleja el efecto de cada operacion.
+INSERT INTO movimiento (numero_cuenta, saldo_id, fecha, tipo_movimiento, valor, saldo)
+SELECT '478758', s.saldo_id, NOW() - INTERVAL '5 hours', 'RETIRO', -575.00, 1425.00
+FROM saldo s WHERE s.numero_cuenta = '478758'
 AND NOT EXISTS (SELECT 1 FROM movimiento WHERE numero_cuenta = '478758');
 
-UPDATE cuenta SET saldo_actual = 1425.00 WHERE numero_cuenta = '478758' AND saldo_actual = 2000.00;
+UPDATE saldo SET saldo_actual = 1425.00, total_debitos = 575.00
+WHERE numero_cuenta = '478758' AND saldo_actual = 2000.00;
 
-INSERT INTO movimiento (numero_cuenta, fecha, tipo_movimiento, valor, saldo)
-SELECT '225487', NOW() - INTERVAL '4 hours', 'DEPOSITO', 600.00, 700.00
-FROM cuenta WHERE numero_cuenta = '225487'
+INSERT INTO movimiento (numero_cuenta, saldo_id, fecha, tipo_movimiento, valor, saldo)
+SELECT '225487', s.saldo_id, NOW() - INTERVAL '4 hours', 'DEPOSITO', 600.00, 700.00
+FROM saldo s WHERE s.numero_cuenta = '225487'
 AND NOT EXISTS (SELECT 1 FROM movimiento WHERE numero_cuenta = '225487');
 
-UPDATE cuenta SET saldo_actual = 700.00 WHERE numero_cuenta = '225487' AND saldo_actual = 100.00;
+UPDATE saldo SET saldo_actual = 700.00, total_creditos = 600.00
+WHERE numero_cuenta = '225487' AND saldo_actual = 100.00;
 
-INSERT INTO movimiento (numero_cuenta, fecha, tipo_movimiento, valor, saldo)
-SELECT '495878', NOW() - INTERVAL '3 hours', 'DEPOSITO', 150.00, 150.00
-FROM cuenta WHERE numero_cuenta = '495878'
+INSERT INTO movimiento (numero_cuenta, saldo_id, fecha, tipo_movimiento, valor, saldo)
+SELECT '495878', s.saldo_id, NOW() - INTERVAL '3 hours', 'DEPOSITO', 150.00, 150.00
+FROM saldo s WHERE s.numero_cuenta = '495878'
 AND NOT EXISTS (SELECT 1 FROM movimiento WHERE numero_cuenta = '495878');
 
-UPDATE cuenta SET saldo_actual = 150.00 WHERE numero_cuenta = '495878' AND saldo_actual = 0.00;
+UPDATE saldo SET saldo_actual = 150.00, total_creditos = 150.00
+WHERE numero_cuenta = '495878' AND saldo_actual = 0.00;
 
-INSERT INTO movimiento (numero_cuenta, fecha, tipo_movimiento, valor, saldo)
-SELECT '496825', NOW() - INTERVAL '2 hours', 'RETIRO', -540.00, 0.00
-FROM cuenta WHERE numero_cuenta = '496825'
+INSERT INTO movimiento (numero_cuenta, saldo_id, fecha, tipo_movimiento, valor, saldo)
+SELECT '496825', s.saldo_id, NOW() - INTERVAL '2 hours', 'RETIRO', -540.00, 0.00
+FROM saldo s WHERE s.numero_cuenta = '496825'
 AND NOT EXISTS (SELECT 1 FROM movimiento WHERE numero_cuenta = '496825');
 
-UPDATE cuenta SET saldo_actual = 0.00 WHERE numero_cuenta = '496825' AND saldo_actual = 540.00;
+UPDATE saldo SET saldo_actual = 0.00, total_debitos = 540.00
+WHERE numero_cuenta = '496825' AND saldo_actual = 540.00;
+
+-- El saldo_actual de cuenta se mantiene sincronizado con la tabla saldo.
+UPDATE cuenta c SET saldo_actual = s.saldo_actual FROM saldo s WHERE s.numero_cuenta = c.numero_cuenta;
