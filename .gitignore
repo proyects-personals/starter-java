@@ -1,0 +1,43 @@
+# ===== Build =====
+build/
+target/
+out/
+*.class
+
+# ===== Gradle =====
+.gradle/
+gradle-app.setting
+
+# ===== IDEs =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+bin/
+
+# ===== Entorno y secretos (nunca commitear) =====
+.env
+.env.local
+.env.*.local
+
+# ===== Logs =====
+*.log
+logs/
+
+# ===== Sistema operativo =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Archivos temporales =====
+*.tmp
+*.bak
+*.orig
+*~

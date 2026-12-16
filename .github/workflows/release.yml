@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version a publicar (ej. 1.0.1). Si se omite, se usa la del build.gradle.kts"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Crear release con JAR ejecutable
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Determinar version
+        id: version
+        run: |
+          set -euo pipefail
+
+          # Version declarada en build.gradle.kts (group/com.banking, version).
+          GRADLE_VERSION="$(grep -oP '(?<=^version = ")[^"]+' build.gradle.kts)"
+          VERSION="${{ inputs.version }}"
+          if [ -z "${VERSION}" ]; then
+            VERSION="${GRADLE_VERSION}"
+          fi
+          TAG="v${VERSION}"
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "exists=$(git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "Release: ${TAG} (build.gradle.kts declara ${GRADLE_VERSION})"
+
+      - name: Compilar y verificar antes de publicar
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          ./gradlew checkstyleMain checkstyleTest test --console=plain
+          ./gradlew bootJar --console=plain
+
+      - name: Recolectar notas del release
+        if: steps.version.outputs.exists == 'false'
+        id: notes
+        run: |
+          set -euo pipefail
+
+          TAG="${{ steps.version.outputs.tag }}"
+
+          PREV_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          if [ -n "${PREV_TAG}" ]; then
+            RANGE="${PREV_TAG}..HEAD"
+          else
+            RANGE="HEAD"
+          fi
+
+          git log ${RANGE} --pretty=format:"- %s (%h)" > RELEASE_COMMITS.md || true
+
+      - name: Crear release de GitHub con el JAR
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          JAR="$(ls build/libs/banking-backend-*.jar | head -n 1)"
+
+          {
+            echo "## Release ${TAG}"
+            echo ""
+            echo "### Artefacto"
+            echo "- JAR ejecutable: \`$(basename "${JAR}")\` (Spring Boot 3.3.5, Java 21)"
+            echo "- Ejecutar: \`java -jar $(basename "${JAR}")\`"
+            echo ""
+            echo "### Cambios"
+            if [ -s RELEASE_COMMITS.md ]; then
+              cat RELEASE_COMMITS.md
+            else
+              echo "Sin cambios registrados."
+            fi
+          } > RELEASE_NOTES.md
+
+          gh release create "${TAG}" \
+            --target "${GITHUB_SHA}" \
+            --title "${TAG}" \
+            --notes-file RELEASE_NOTES.md \
+            "${JAR}"
+
+          rm RELEASE_COMMITS.md RELEASE_NOTES.md
+          echo "Release ${TAG} creado con el JAR adjunto."

@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: banking-backend
+  profiles:
+    # Perfil por defecto: dev (datasource local). Cambiar con SPRING_PROFILES_ACTIVE.
+    default: dev

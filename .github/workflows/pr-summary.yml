@@ -1,0 +1,151 @@
+name: PR Summary
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+  checks: read
+
+concurrency:
+  group: pr-summary-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  summarize:
+    name: Resumen del Pull Request
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Actualizar descripcion del PR con checklist CI
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const pr = context.payload.pull_request;
+
+            if (!pr) {
+              core.info("No hay un PR abierto asociado a este evento; se omite.");
+              return;
+            }
+
+            const { data: prData } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+            });
+
+            // Commits y archivos via API (no depende de git checkout).
+            const commitsData = await github.paginate(github.rest.pulls.listCommits, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const subjects = commitsData.map((c) => c.commit.message.split("\n")[0]);
+            const commits = subjects.map((s) => `- ${s}`).join("\n") || "- Sin commits";
+            const firstCommit = subjects[0] || prData.head.ref;
+            const types =
+              [...new Set(
+                subjects
+                  .map((s) => (s.match(/^([a-zA-Z]+)(\([^)]*\))?!?:.*/) || [])[1])
+                  .filter(Boolean),
+              )].join(", ") || "chore";
+
+            const filesData = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const formattedFiles =
+              filesData.map((f) => `- \`${f.filename}\``).join("\n") || "- Sin cambios";
+
+            // Checks de CI del head del PR (igual que gh pr checks).
+            const CI_CHECK_NAMES = [
+              "Build, Checkstyle y Tests",
+              "Empaquetar JAR (bootJar)",
+              "Tests de Integracion (Testcontainers + PostgreSQL 16)",
+              "Auditoria de dependencias Gradle",
+              "Analisis de seguridad CodeQL",
+              "Detect and apply PR labels",
+            ];
+
+            const fetchChecks = async (ref) => {
+              const { data } = await github.rest.checks.listForRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref,
+                per_page: 100,
+              });
+              return data.check_runs ?? [];
+            };
+
+            const headRef = prData.head.ref;
+
+            // Espera (polling) a que TODOS los checks terminen (max 10 min).
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const POLL_INTERVAL_MS = 15_000;
+            const POLL_TIMEOUT_MS = 10 * 60_000;
+
+            const results = {};
+            const deadline = Date.now() + POLL_TIMEOUT_MS;
+            while (Date.now() < deadline) {
+              let checkRuns = [];
+              try {
+                checkRuns = await fetchChecks(headRef);
+              } catch (error) {
+                core.warning(`No se pudo consultar checks: ${error.message}`);
+              }
+              const completedRuns = checkRuns.filter((run) => run.status === "completed");
+              for (const run of completedRuns) {
+                if (!(run.name in results)) results[run.name] = run.conclusion;
+              }
+              const pendingNames = CI_CHECK_NAMES.filter((name) => !(name in results));
+              if (pendingNames.length === 0) break;
+              core.info(`Checks pendientes: ${pendingNames.join(", ")} — reintentando en 15 s...`);
+              await sleep(POLL_INTERVAL_MS);
+            }
+
+            const icon = (conclusion) => (conclusion === "success" ? "✅" : "❌");
+            const line = (name, conclusion) =>
+              conclusion && conclusion !== "skipped"
+                ? `- ${icon(conclusion)} ${name} (\`${conclusion}\`)`
+                : null;
+
+            const checkLines = CI_CHECK_NAMES.map((name) => line(name, results[name])).filter(Boolean);
+
+            const checklist =
+              checkLines.length > 0
+                ? checkLines.join("\n")
+                : "_Los checks de CI no terminaron a tiempo; revisa la pestaña Actions._";
+
+            const body = [
+              "## 🧾 Descripción",
+              "Este PR incluye los siguientes cambios:",
+              "",
+              "## 🔄 Cambios realizados",
+              commits,
+              "",
+              "## 📂 Archivos modificados",
+              formattedFiles,
+              "",
+              "## 🏷️ Tipo de cambio",
+              `\`${types}\``,
+              "",
+              "## ☑️ Checklist CI",
+              checklist,
+              "",
+              "_PR actualizado automáticamente por CI_ 🤖",
+            ].join("\n");
+
+            await github.rest.pulls.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              title: firstCommit,
+              body,
+            });
