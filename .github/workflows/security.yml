@@ -81,6 +81,7 @@ jobs:
         with:
           languages: java
           queries: security-extended
+          config-file: ./.github/codeql/codeql-config.yml
 
       - name: Compilar para analisis
         run: ./gradlew compileJava --console=plain
