@@ -1,0 +1,133 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+  Reglas de estilo del proyecto banking-backend-v2 (el "ESLint de Java").
+  Complementa a ArchUnit (reglas de arquitectura en src/test).
+  Autor: Steveen Cues
+-->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="error"/>
+  <property name="fileExtensions" value="java"/>
+
+  <!-- Sin tabs: solo espacios -->
+  <module name="FileTabCharacter">
+    <property name="eachLine" value="true"/>
+  </module>
+
+  <!-- Sin espacios al final de linea -->
+  <module name="RegexpSingleline">
+    <property name="format" value="\s+$"/>
+    <property name="message" value="Linea con espacios al final"/>
+  </module>
+
+  <module name="LineLength">
+    <property name="fileExtensions" value="java"/>
+    <property name="max" value="120"/>
+  </module>
+
+  <module name="TreeWalker">
+    <!-- ===== Imports ===== -->
+    <module name="AvoidStarImport"/>
+    <module name="UnusedImports"/>
+    <module name="RedundantImport"/>
+    <module name="ImportOrder">
+      <!-- Orden: com.banking.* | io.* | jakarta.* | java.* | javax.* | lombok | org.* | resto -->
+      <property name="groups" value="com.banking,io.,jakarta.,java.,javax.,lombok,org.,*"/>
+      <property name="ordered" value="true"/>
+      <property name="separated" value="true"/>
+    </module>
+
+    <!-- ===== Prohibiciones de codigo ===== -->
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="System\.out\.print"/>
+      <property name="message" value="Prohibido System.out: usar SLF4J"/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="System\.err\.print"/>
+      <property name="message" value="Prohibido System.err: usar SLF4J"/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="printStackTrace"/>
+      <property name="message" value="Prohibido printStackTrace: usar logger o lanzar excepcion"/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+
+    <!-- Prohibido double/float para dinero: exigir BigDecimal -->
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="(double|float)\s+(saldo|monto|valor|precio|total)"/>
+      <property name="message" value="Prohibido double/float para dinero: usar BigDecimal"/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+
+    <!-- ===== Nombres ===== -->
+    <module name="TypeName"/>
+    <module name="MethodName"/>
+    <module name="MemberName"/>
+    <module name="ParameterName"/>
+    <module name="LocalVariableName"/>
+    <module name="PackageName">
+      <property name="format" value="^[a-z]+(\.[a-z][a-z0-9_]*)*$"/>
+    </module>
+    <module name="ConstantName"/>
+
+    <!-- ===== Estructura ===== -->
+    <module name="OneTopLevelClass"/>
+    <module name="ModifierOrder"/>
+    <module name="RedundantModifier"/>
+    <module name="EmptyBlock">
+      <property name="option" value="text"/>
+    </module>
+    <module name="EqualsHashCode"/>
+    <module name="StringLiteralEquality"/>
+    <module name="SimplifyBooleanExpression"/>
+    <module name="OneStatementPerLine"/>
+    <module name="NeedBraces"/>
+    <module name="LeftCurly"/>
+    <module name="RightCurly">
+      <!-- Estilo estandar: } else { y } catch (...) { en la misma linea -->
+      <property name="option" value="same"/>
+      <property name="tokens" value="LITERAL_TRY, LITERAL_CATCH, LITERAL_FINALLY, LITERAL_IF, LITERAL_ELSE, LITERAL_DO"/>
+    </module>
+
+    <!-- ===== Complejidad ===== -->
+    <module name="MethodLength">
+      <property name="max" value="80"/>
+    </module>
+    <module name="ParameterNumber">
+      <property name="max" value="6"/>
+      <property name="ignoreOverriddenMethods" value="true"/>
+    </module>
+    <module name="CyclomaticComplexity">
+      <property name="max" value="12"/>
+    </module>
+    <module name="NestedIfDepth">
+      <property name="max" value="3"/>
+    </module>
+    <module name="NestedTryDepth">
+      <property name="max" value="2"/>
+    </module>
+
+    <!-- ===== Javadoc obligatorio ===== -->
+    <!-- Toda clase publica lleva Javadoc con descripcion (los records no
+         necesitan @param por campo: la descripcion basta). -->
+    <module name="JavadocType">
+      <property name="scope" value="public"/>
+      <property name="allowUnknownTags" value="true"/>
+      <property name="allowMissingParamTags" value="true"/>
+    </module>
+    <!-- Metodos publicos: basta el Javadoc con descripcion; los tags
+         @param/@return son opcionales para no duplicar lo evidente. -->
+    <module name="JavadocMethod">
+      <property name="accessModifiers" value="public"/>
+      <property name="allowMissingParamTags" value="true"/>
+      <property name="allowMissingReturnTag" value="true"/>
+      <property name="validateThrows" value="false"/>
+    </module>
+  </module>
+</module>

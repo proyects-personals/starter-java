@@ -1,0 +1,25 @@
+# Build y dependencias (se regeneran dentro de la imagen)
+build/
+target/
+out/
+.gradle/
+
+# Git y contexto de IDEs (no van en la imagen)
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+
+# Entorno y secretos (se pasan por variables de entorno del compose)
+.env
+.env.local
+.env.*.local
+
+# Documentacion y utilidades locales
+README.md
+db-create.ps1
+db-drop.ps1
+*.log
+.DS_Store
+Thumbs.db

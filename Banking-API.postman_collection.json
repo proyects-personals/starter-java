@@ -1,0 +1,275 @@
+{
+  "info": {
+    "_postman_id": "b7e3a1c2-5f4d-4e8a-9c6b-1d2e3f4a5b6c",
+    "name": "Banking API - Sistema Bancario (Reto Tecnico)",
+    "description": "Coleccion para validar los endpoints del sistema bancario.\nBase: http://localhost:8080/api/v1\n\nFlujo de los casos de uso:\n1. Clientes ya sembrados (Jose Lema, Marianela Montalvo, Juan Osorio).\n2. Cuentas sembradas: 478758, 225487, 495878, 496825, 585545.\n3. Movimientos: credito (deposito) positivo, debito (retiro) negativo.\n4. Reporte de estado de cuenta por cliente y rango de fechas (JSON, PDF y PDF base64).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" }
+  ],
+  "item": [
+    {
+      "name": "Clientes",
+      "item": [
+        {
+          "name": "Crear cliente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/clientes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Jose Lema\",\n  \"direccion\": \"Otavalo sn y principal\",\n  \"telefono\": \"098254785\",\n  \"password\": \"1234\",\n  \"estado\": true\n}"
+            },
+            "description": "Crea un cliente. La respuesta solo expone clienteId, nombre, direccion, telefono y estado; genero, edad, identificacion y rol se generan por detras."
+          }
+        },
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes?page=0&size=10&soloActivos=true"
+          }
+        },
+        {
+          "name": "Obtener cliente por id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes/1"
+          }
+        },
+        {
+          "name": "Buscar cliente por identificacion",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes/buscar?identificacion=LEMA-001"
+          }
+        },
+        {
+          "name": "Actualizar cliente",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/clientes/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Jose Lema\",\n  \"genero\": \"MASCULINO\",\n  \"edad\": 30,\n  \"direccion\": \"Otavalo sn y principal\",\n  \"telefono\": \"098254785\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado cliente",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/clientes/1/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar cliente (logico)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/clientes/9"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cuentas",
+      "item": [
+        {
+          "name": "Crear cuenta (caso de uso 3: corriente para Jose Lema)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/cuentas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 1,\n  \"tipoCuenta\": \"CORRIENTE\",\n  \"saldoInicial\": 1000.00\n}"
+            },
+            "description": "El numero de cuenta se genera automaticamente (10 digitos). Las cuentas del enunciado (478758, 225487, 495878, 496825, 585545) ya estan sembradas."
+          }
+        },
+        {
+          "name": "Listar cuentas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuentas?page=0&size=10"
+          }
+        },
+        {
+          "name": "Obtener cuenta por numero",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuentas/478758"
+          }
+        },
+        {
+          "name": "Cuentas de un cliente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuentas/cliente/1"
+          }
+        },
+        {
+          "name": "Actualizar cuenta",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/cuentas/478758",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoCuenta\": \"AHORROS\",\n  \"estado\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado cuenta",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/cuentas/478758/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar cuenta (logico)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/cuentas/585545"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Movimientos",
+      "item": [
+        {
+          "name": "Registrar deposito (credito +)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/movimientos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"225487\",\n  \"tipoMovimiento\": \"DEPOSITO\",\n  \"valor\": 600.00\n}"
+            },
+            "description": "Caso de uso 4: deposito de 600 sobre 225487 (saldo 100 -> 700). El valor se almacena positivo."
+          }
+        },
+        {
+          "name": "Registrar retiro (debito -)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/movimientos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"478758\",\n  \"tipoMovimiento\": \"RETIRO\",\n  \"valor\": 575.00\n}"
+            },
+            "description": "Caso de uso 4: retiro de 575 sobre 478758 (saldo 2000 -> 1425). El valor se almacena negativo (-575.00)."
+          }
+        },
+        {
+          "name": "Retiro sin saldo (espera 409 Saldo no disponible)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/movimientos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"496825\",\n  \"tipoMovimiento\": \"RETIRO\",\n  \"valor\": 100.00\n}"
+            },
+            "description": "La cuenta 496825 tiene saldo 0: responde 409 con mensaje \"Saldo no disponible\"."
+          }
+        },
+        {
+          "name": "Listar movimientos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/movimientos?page=0&size=10"
+          }
+        },
+        {
+          "name": "Obtener movimiento por id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/movimientos/1"
+          }
+        },
+        {
+          "name": "Movimientos de una cuenta",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/movimientos/cuenta/478758"
+          }
+        },
+        {
+          "name": "Editar movimiento",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/movimientos/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoMovimiento\": \"DEPOSITO\",\n  \"valor\": 600.00\n}"
+            },
+            "description": "Cambia tipo y/o valor; recalcula el saldo de la cuenta revirtiendo el movimiento original."
+          }
+        },
+        {
+          "name": "Eliminar movimiento",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/movimientos/1",
+            "description": "Elimina el movimiento y revierte su efecto sobre el saldo de la cuenta."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reportes",
+      "item": [
+        {
+          "name": "Estado de cuenta (JSON)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reportes?clienteId=2&fechaInicio=2026-01-01T00:00:00&fechaFin=2026-12-31T23:59:59"
+          },
+          "description": "Cuentas del cliente con saldos, movimientos del periodo y totales de creditos y debitos."
+        },
+        {
+          "name": "Estado de cuenta (PDF descargable)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reportes/pdf?clienteId=2&fechaInicio=2026-01-01T00:00:00&fechaFin=2026-12-31T23:59:59"
+          },
+          "description": "Descarga el PDF (Save Response -> Save to file -> estado-cuenta.pdf)."
+        },
+        {
+          "name": "Estado de cuenta (PDF base64)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reportes/pdf-base64?clienteId=2&fechaInicio=2026-01-01T00:00:00&fechaFin=2026-12-31T23:59:59"
+          },
+          "description": "Devuelve el PDF codificado en base64 dentro de un JSON."
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8080/actuator/health"
+      }
+    }
+  ]
+}
