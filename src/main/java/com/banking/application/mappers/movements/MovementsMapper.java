@@ -21,12 +21,11 @@ import org.springframework.stereotype.Component;
 public class MovementsMapper {
 
   /** Convierte el Request Model en una entidad nueva (sin cuenta ni id). */
-  public MovimientoEntity toEntity(MovementRequestModel request, BigDecimal valorConSigno, BigDecimal saldoResultante) {
+  public MovimientoEntity toEntity(MovementRequestModel request, BigDecimal valorConSigno) {
     MovimientoEntity entity = new MovimientoEntity();
     entity.setFecha(LocalDateTime.now());
     entity.setTipoMovimiento(request.tipoMovimiento());
     entity.setValor(valorConSigno);
-    entity.setSaldo(saldoResultante);
     return entity;
   }
 
@@ -34,11 +33,9 @@ public class MovementsMapper {
   public void updateEntity(
       MovimientoEntity entity,
       com.banking.domain.models.movements.MovementUpdateRequestModel request,
-      BigDecimal valorConSigno,
-      BigDecimal saldoResultante) {
+      BigDecimal valorConSigno) {
     entity.setTipoMovimiento(request.tipoMovimiento());
     entity.setValor(valorConSigno);
-    entity.setSaldo(saldoResultante);
   }
 
   /** Convierte la entidad persistida en el Response Model. */
@@ -49,6 +46,6 @@ public class MovementsMapper {
         entity.getFecha(),
         entity.getTipoMovimiento(),
         entity.getValor(),
-        entity.getSaldo());
+        entity.getSaldoRef() != null ? entity.getSaldoRef().getSaldoActual() : null);
   }
 }

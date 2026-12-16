@@ -1,6 +1,7 @@
 package com.banking.application.mappers.account;
 
 import com.banking.domain.entity.CuentaEntity;
+import com.banking.domain.entity.SaldoEntity;
 import com.banking.domain.models.account.AccountRequestModel;
 import com.banking.domain.models.account.AccountResponseModel;
 import com.banking.domain.models.account.AccountUpdateRequestModel;
@@ -23,7 +24,11 @@ public class AccountMapper {
     CuentaEntity entity = new CuentaEntity();
     entity.setNumeroCuenta(request.numeroCuenta());
     entity.setTipoCuenta(request.tipoCuenta());
-    entity.setSaldoInicial(request.saldoInicial());
+    // La fila de saldo (tabla relacionada) nace con el saldo inicial.
+    SaldoEntity saldo = new SaldoEntity();
+    saldo.setSaldoInicial(request.saldoInicial());
+    saldo.setSaldoActual(request.saldoInicial());
+    entity.setSaldo(saldo);
     entity.setEstado(Boolean.TRUE);
     return entity;
   }
@@ -38,14 +43,14 @@ public class AccountMapper {
     }
   }
 
-  /** Convierte la entidad persistida en el Response Model (saldo desde saldo_actual). */
+  /** Convierte la entidad persistida en el Response Model (saldo desde la tabla saldo). */
   public AccountResponseModel toResponseModel(CuentaEntity entity) {
     return new AccountResponseModel(
         entity.getNumeroCuenta(),
         entity.getCliente() != null ? entity.getCliente().getPersonaId() : null,
         entity.getTipoCuenta(),
-        entity.getSaldoInicial(),
-        entity.getSaldoActual(),
+        entity.getSaldo() != null ? entity.getSaldo().getSaldoInicial() : null,
+        entity.getSaldo() != null ? entity.getSaldo().getSaldoActual() : null,
         entity.getEstado());
   }
 }

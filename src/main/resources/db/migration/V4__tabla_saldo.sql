@@ -1,6 +1,6 @@
 -- V4: tabla saldo con PK propia saldo_id y FK numero_cuenta hacia cuenta
--- (relacion 1:1). Es la fuente del saldo: concentra saldo_inicial
--- (historico) y saldo_actual (vigente).
+-- (relacion 1:1). Es la unica fuente del saldo: concentra saldo_inicial y
+-- saldo_actual. cuenta y movimiento la referencian con la FK saldo_id.
 --
 -- En bases de datos creadas con el esquema V1 actual la tabla ya existe y
 -- las FK saldo_id de cuenta y movimiento tambien: no hay nada que hacer.

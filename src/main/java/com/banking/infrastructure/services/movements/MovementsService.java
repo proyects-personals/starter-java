@@ -52,7 +52,6 @@ public class MovementsService extends MovementsServiceAbstract {
     entity.setFecha(movimiento.getFecha());
     entity.setTipoMovimiento(movimiento.getTipoMovimiento());
     entity.setValor(movimiento.getValor());
-    entity.setSaldo(movimiento.getSaldo());
     return jpa.save(entity);
   }
 
