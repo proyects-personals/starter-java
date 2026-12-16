@@ -47,7 +47,6 @@ public class AccountRepository extends AccountRepositoryAbstract {
     CuentaEntity guardada = accountService.guardar(entity);
     return accountMapper.toResponseModel(guardada);
   }
-
   @Override
   public AccountResponseModel actualizar(String numeroCuenta, AccountUpdateRequestModel request) {
     CuentaEntity actual =

@@ -26,7 +26,7 @@ public interface CuentaJpaRepository extends JpaRepository<CuentaEntity, String>
 
   boolean existsByNumeroCuenta(String numeroCuenta);
 
-  /** Saldo disponible: columna saldo_actual, mantenida con cada movimiento. */
-  @Query("SELECT c.saldoActual FROM CuentaEntity c WHERE c.numeroCuenta = :numeroCuenta")
+  /** Saldo disponible: saldo_actual de la fila de saldo relacionada. */
+  @Query("SELECT c.saldo.saldoActual FROM CuentaEntity c WHERE c.numeroCuenta = :numeroCuenta")
   BigDecimal calcularSaldoDisponible(@Param("numeroCuenta") String numeroCuenta);
 }
