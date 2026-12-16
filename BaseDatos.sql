@@ -48,6 +48,7 @@ CREATE TABLE cuenta (
     numero_cuenta VARCHAR(20) PRIMARY KEY,
     tipo_cuenta   VARCHAR(20)   NOT NULL,
     saldo_inicial NUMERIC(14,2) NOT NULL CHECK (saldo_inicial >= 0),
+    saldo_actual  NUMERIC(14,2) NOT NULL DEFAULT 0.00 CHECK (saldo_actual >= 0),
     estado        BOOLEAN       NOT NULL DEFAULT TRUE,
     cliente_id    BIGINT        NOT NULL,
     CONSTRAINT fk_cuenta_cliente FOREIGN KEY (cliente_id) REFERENCES cliente (cliente_id),
@@ -86,12 +87,14 @@ INSERT INTO cliente (cliente_id, contrasena, estado) VALUES
 SELECT setval('persona_persona_id_seq', 3, true);
 
 -- ===== Datos: cuentas (casos de uso 2 y 3) =====
-INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, estado, cliente_id) VALUES
-  ('478758', 'AHORROS',   2000.00, TRUE, 1),
-  ('225487', 'CORRIENTE',  100.00, TRUE, 2),
-  ('495878', 'AHORROS',      0.00, TRUE, 3),
-  ('496825', 'AHORROS',    540.00, TRUE, 2),
-  ('585545', 'CORRIENTE', 1000.00, TRUE, 1);
+-- saldo_actual arranca igual al saldo_inicial y se actualiza con cada
+-- movimiento; aqui ya refleja el efecto de los movimientos del caso 4.
+INSERT INTO cuenta (numero_cuenta, tipo_cuenta, saldo_inicial, saldo_actual, estado, cliente_id) VALUES
+  ('478758', 'AHORROS',   2000.00, 1425.00, TRUE, 1),
+  ('225487', 'CORRIENTE',  100.00,  700.00, TRUE, 2),
+  ('495878', 'AHORROS',      0.00,  150.00, TRUE, 3),
+  ('496825', 'AHORROS',    540.00,    0.00, TRUE, 2),
+  ('585545', 'CORRIENTE', 1000.00, 1000.00, TRUE, 1);
 
 -- ===== Datos: movimientos (caso de uso 4) =====
 -- Credito (deposito) positivo, debito (retiro) negativo.

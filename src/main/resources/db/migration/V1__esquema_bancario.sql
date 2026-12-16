@@ -28,6 +28,7 @@ CREATE TABLE cuenta (
     numero_cuenta VARCHAR(20) PRIMARY KEY,
     tipo_cuenta   VARCHAR(20)   NOT NULL,
     saldo_inicial NUMERIC(14,2) NOT NULL CHECK (saldo_inicial >= 0),
+    saldo_actual  NUMERIC(14,2) NOT NULL DEFAULT 0.00 CHECK (saldo_actual >= 0),
     estado        BOOLEAN       NOT NULL DEFAULT TRUE,
     cliente_id    BIGINT        NOT NULL,
     CONSTRAINT fk_cuenta_cliente FOREIGN KEY (cliente_id) REFERENCES cliente (cliente_id),

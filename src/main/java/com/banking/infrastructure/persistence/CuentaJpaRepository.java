@@ -26,10 +26,7 @@ public interface CuentaJpaRepository extends JpaRepository<CuentaEntity, String>
 
   boolean existsByNumeroCuenta(String numeroCuenta);
 
-  /** Saldo disponible: saldo inicial mas la suma de los valores (con signo) de los movimientos. */
-  @Query(
-      "SELECT COALESCE(c.saldoInicial, 0) + COALESCE((SELECT SUM(m.valor) FROM MovimientoEntity m "
-          + "WHERE m.cuenta.numeroCuenta = c.numeroCuenta), 0) "
-          + "FROM CuentaEntity c WHERE c.numeroCuenta = :numeroCuenta")
+  /** Saldo disponible: columna saldo_actual, mantenida con cada movimiento. */
+  @Query("SELECT c.saldoActual FROM CuentaEntity c WHERE c.numeroCuenta = :numeroCuenta")
   BigDecimal calcularSaldoDisponible(@Param("numeroCuenta") String numeroCuenta);
 }
