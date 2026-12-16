@@ -40,24 +40,25 @@ jobs:
       - name: Verificar Docker disponible
         run: docker info --format '{{.ServerVersion}}'
 
-      # Docker Hub puede rechazar los pulls anonimos desde las IPs compartidas
-      # de los runners (401 "authentication required"). Se precarga la imagen
-      # con reintentos via docker CLI para que Testcontainers la encuentre
-      # local y no necesite descargarla durante los tests.
-      - name: Precargar imagen de PostgreSQL (con reintentos)
+      # Docker Hub rechaza los pulls anonimos desde las IPs compartidas de los
+      # runners (401/429). Se descarga desde el espejo publico de AWS ECR
+      # (sin autenticacion ni limites) y se retaggea al nombre que espera
+      # Testcontainers, evitando Docker Hub por completo.
+      - name: Precargar imagen de PostgreSQL (espejo ECR, con reintentos)
         run: |
           set -euo pipefail
           ok=false
           for i in 1 2 3; do
-            if docker pull postgres:16-alpine; then
+            if docker pull public.ecr.aws/docker/library/postgres:16-alpine; then
+              docker tag public.ecr.aws/docker/library/postgres:16-alpine postgres:16-alpine
               ok=true
               break
             fi
-            echo "Reintento $i de docker pull postgres:16-alpine..."
+            echo "Reintento $i de docker pull postgres:16-alpine (espejo ECR)..."
             sleep 20
           done
           if [ "$ok" != "true" ]; then
-            echo "::error::No se pudo descargar postgres:16-alpine desde Docker Hub"
+            echo "::error::No se pudo descargar postgres:16-alpine desde el espejo ECR"
             exit 1
           fi
 
