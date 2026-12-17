@@ -78,51 +78,50 @@ class SaldoFlujoSmokeTest {
     String numero = cuenta.numeroCuenta();
     assertThat(numero).isNotNull().hasSize(10);
 
-    // 2. El saldo inicial > 0 se registra ademas como deposito de apertura:
-    // disponible 200 (saldo_inicial 100 + deposito de apertura 100).
+    // 2. Al crear por primera vez, el saldo inicial ES el saldo disponible.
     assertThat(cuenta.saldoInicial()).isEqualByComparingTo("100.00");
-    assertThat(cuenta.saldoDisponible()).isEqualByComparingTo("200.00");
+    assertThat(cuenta.saldoDisponible()).isEqualByComparingTo("100.00");
 
-    // 3. Deposito de 50: disponible 250, saldo inicial intacto.
+    // 3. Deposito de 50: disponible 150, saldo inicial intacto.
     MovementResponseModel deposito =
         movementsUseCase.registrar(new MovementRequestModel(numero, TipoMovimiento.DEPOSITO, new BigDecimal("50.00")));
-    assertThat(deposito.saldo()).isEqualByComparingTo("250.00");
+    assertThat(deposito.saldo()).isEqualByComparingTo("150.00");
 
     AccountResponseModel trasDeposito = accountUseCase.porNumero(numero);
     assertThat(trasDeposito.saldoInicial()).isEqualByComparingTo("100.00");
-    assertThat(trasDeposito.saldoDisponible()).isEqualByComparingTo("250.00");
+    assertThat(trasDeposito.saldoDisponible()).isEqualByComparingTo("150.00");
 
-    // 4. Retiro de 30: disponible 220, saldo inicial intacto.
+    // 4. Retiro de 30: disponible 120, saldo inicial intacto.
     MovementResponseModel retiro =
         movementsUseCase.registrar(new MovementRequestModel(numero, TipoMovimiento.RETIRO, new BigDecimal("30.00")));
-    assertThat(retiro.saldo()).isEqualByComparingTo("220.00");
+    assertThat(retiro.saldo()).isEqualByComparingTo("120.00");
 
     AccountResponseModel trasRetiro = accountUseCase.porNumero(numero);
     assertThat(trasRetiro.saldoInicial()).isEqualByComparingTo("100.00");
-    assertThat(trasRetiro.saldoDisponible()).isEqualByComparingTo("220.00");
+    assertThat(trasRetiro.saldoDisponible()).isEqualByComparingTo("120.00");
 
-    // 5. Editar el deposito de 50 a 80: disponible 250, saldo inicial intacto.
+    // 5. Editar el deposito de 50 a 80: disponible 150, saldo inicial intacto.
     MovementResponseModel editado =
         movementsUseCase.editar(
             deposito.movimientoId(), new MovementUpdateRequestModel(TipoMovimiento.DEPOSITO, new BigDecimal("80.00")));
-    assertThat(editado.saldo()).isEqualByComparingTo("250.00");
+    assertThat(editado.saldo()).isEqualByComparingTo("150.00");
 
     AccountResponseModel trasEdicion = accountUseCase.porNumero(numero);
     assertThat(trasEdicion.saldoInicial()).isEqualByComparingTo("100.00");
-    assertThat(trasEdicion.saldoDisponible()).isEqualByComparingTo("250.00");
+    assertThat(trasEdicion.saldoDisponible()).isEqualByComparingTo("150.00");
 
-    // 6. Eliminar el deposito: disponible 170, saldo inicial intacto.
+    // 6. Eliminar el deposito: disponible 70, saldo inicial intacto.
     movementsUseCase.eliminar(deposito.movimientoId());
 
     AccountResponseModel trasEliminacion = accountUseCase.porNumero(numero);
     assertThat(trasEliminacion.saldoInicial()).isEqualByComparingTo("100.00");
-    assertThat(trasEliminacion.saldoDisponible()).isEqualByComparingTo("170.00");
+    assertThat(trasEliminacion.saldoDisponible()).isEqualByComparingTo("70.00");
 
     // 7. El saldo del movimiento se deriva de la fila de saldo referenciada
     // (FK saldo_id): tras la eliminacion del deposito, la fila de saldo
-    // quedo en 170 y ese es el saldo que reporta el movimiento.
+    // quedo en 70 y ese es el saldo que reporta el movimiento.
     MovementResponseModel retiroFinal = movementsUseCase.porId(retiro.movimientoId());
-    assertThat(retiroFinal.saldo()).isEqualByComparingTo("170.00");
+    assertThat(retiroFinal.saldo()).isEqualByComparingTo("70.00");
 
     // 8-10. Persistencia: tabla cuenta, tabla relacionada saldo y
     // consistencia con los movimientos vigentes.
@@ -141,12 +140,12 @@ class SaldoFlujoSmokeTest {
         saldoJpa.findByCuentaNumeroCuenta(numero).orElseThrow();
     assertThat(saldoFila.getSaldoId()).isNotNull();
     assertThat(saldoFila.getSaldoInicial()).isEqualByComparingTo("100.00");
-    assertThat(saldoFila.getSaldoActual()).isEqualByComparingTo("170.00");
-    // El deposito de 50 (editado a 80) fue eliminado al final del flujo;
-    // queda el deposito de apertura de 100 y el retiro de 30: los totales
-    // recalculados cumplen saldo_actual = saldo_inicial + creditos -
-    // debitos (100 + 100 - 30 = 170).
-    assertThat(saldoFila.getTotalCreditos()).isEqualByComparingTo("100.00");
+    assertThat(saldoFila.getSaldoActual()).isEqualByComparingTo("70.00");
+    // El deposito de 50 (editado a 80) fue eliminado al final del flujo, asi
+    // que solo queda el retiro de 30 vigente: los totales recalculados
+    // cumplen saldo_actual = saldo_inicial + creditos - debitos
+    // (100 + 0 - 30 = 70).
+    assertThat(saldoFila.getTotalCreditos()).isEqualByComparingTo("0.00");
     assertThat(saldoFila.getTotalDebitos()).isEqualByComparingTo("30.00");
 
     // La cuenta referencia su fila de saldo (FK saldo_id).

@@ -92,7 +92,7 @@
               "mode": "raw",
               "raw": "{\n  \"clienteId\": 1,\n  \"tipoCuenta\": \"CORRIENTE\",\n  \"saldoInicial\": 1000.00\n}"
             },
-            "description": "El numero de cuenta se genera automaticamente (10 digitos). Si saldoInicial > 0 se registra ademas como DEPOSITO de apertura en movimientos y actualiza la tabla saldo. Respuesta con el cliente anidado:\n\n{\n  \"numeroCuenta\": \"1234567890\",\n  \"cliente\": {\n    \"clienteId\": 1,\n    \"nombre\": \"Jose Lema\",\n    \"direccion\": \"Otavalo sn y principal\",\n    \"telefono\": \"098254785\",\n    \"estado\": true\n  },\n  \"tipoCuenta\": \"CORRIENTE\",\n  \"saldoInicial\": 1000.00,\n  \"saldoDisponible\": 2000.00,\n  \"estado\": true\n}\n\n(saldoDisponible = saldoInicial + deposito de apertura). Las cuentas del enunciado (478758, 225487, 495878, 496825, 585545) ya estan sembradas."
+            "description": "El numero de cuenta se genera automaticamente (10 digitos). El saldoInicial queda registrado en la tabla saldo como saldo_inicial y saldo_actual (saldoDisponible = saldoInicial al crear). Respuesta con el cliente anidado:\n\n{\n  \"numeroCuenta\": \"1234567890\",\n  \"cliente\": {\n    \"clienteId\": 1,\n    \"nombre\": \"Jose Lema\",\n    \"direccion\": \"Otavalo sn y principal\",\n    \"telefono\": \"098254785\",\n    \"estado\": true\n  },\n  \"tipoCuenta\": \"CORRIENTE\",\n  \"saldoInicial\": 1000.00,\n  \"saldoDisponible\": 1000.00,\n  \"estado\": true\n}\n\nLas cuentas del enunciado (478758, 225487, 495878, 496825, 585545) ya estan sembradas."
           }
         },
         {

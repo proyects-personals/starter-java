@@ -32,10 +32,10 @@ public class OpenApiConfig {
                         + "(depositos, retiros y reportes). APIs publicas: no requieren autenticacion. "
                         + "Errores uniformes {timestamp, status, error, message, path}. "
                         + "Reglas de saldo: la tabla saldo (FK saldo_id) es la unica fuente del saldo; "
-                        + "al crear una cuenta con saldoInicial > 0 se registra ademas como DEPOSITO de "
-                        + "apertura en movimientos; un retiro cuyo valor supere el saldo_actual responde 409 "
-                        + "\"Saldo no disponible\" y no se registra. Las respuestas de cuentas y movimientos "
-                        + "incluyen el cliente anidado como objeto.")
+                        + "al crear una cuenta, el saldoInicial queda como saldo_inicial y saldo_actual "
+                        + "en la tabla saldo (saldoDisponible = saldoInicial); un retiro cuyo valor supere "
+                        + "el saldo_actual responde 409 \"Saldo no disponible\" y no se registra. "
+                        + "Las respuestas de cuentas y movimientos incluyen el cliente anidado como objeto.")
                 .version("1.0.0")
                 .contact(new Contact().name("Steveen Cues").email("steveen.cues@example.com"))
                 .license(new License().name("MIT")))
