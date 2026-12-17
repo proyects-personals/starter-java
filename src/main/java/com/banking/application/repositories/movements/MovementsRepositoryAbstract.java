@@ -44,4 +44,12 @@ public abstract class MovementsRepositoryAbstract {
 
   /** Renderiza el estado de cuenta en PDF (detalle tecnico delegado a infrastructure). */
   public abstract byte[] reportePdf(Long clienteId, LocalDateTime inicio, LocalDateTime fin);
+
+  /**
+   * Registra el deposito de apertura de una cuenta nueva: queda trazado en
+   * movimientos con el valor del saldo inicial, sin sumarlo al saldo (el
+   * saldo_actual ya es el saldo_inicial al crear).
+   */
+  public abstract void registrarApertura(
+      com.banking.domain.entity.CuentaEntity cuenta, java.math.BigDecimal saldoInicial);
 }
