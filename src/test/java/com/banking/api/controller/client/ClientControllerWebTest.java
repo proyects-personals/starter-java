@@ -34,13 +34,13 @@ class ClientControllerWebTest {
   @Test
   void crearClienteResponde201SinContrasena() throws Exception {
     when(clientUseCase.crear(any()))
-        .thenReturn(new ClientResponseModel(1L, "Jose Lema", "Otavalo sn y principal", "098254785", true));
+        .thenReturn(new ClientResponseModel(1L, "JOSE LEMA", "OTAVALO SN Y PRINCIPAL", "098254785", true));
 
     String body =
         """
         {
-          "nombre": "Jose Lema",
-          "direccion": "Otavalo sn y principal",
+          "nombre": "JOSE LEMA",
+          "direccion": "OTAVALO SN Y PRINCIPAL",
           "telefono": "098254785",
           "contrasena": "1234",
           "estado": true
@@ -51,8 +51,8 @@ class ClientControllerWebTest {
         .perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.clienteId").value(1))
-        .andExpect(jsonPath("$.nombre").value("Jose Lema"))
-        .andExpect(jsonPath("$.direccion").value("Otavalo sn y principal"))
+        .andExpect(jsonPath("$.nombre").value("JOSE LEMA"))
+        .andExpect(jsonPath("$.direccion").value("OTAVALO SN Y PRINCIPAL"))
         .andExpect(jsonPath("$.telefono").value("098254785"))
         .andExpect(jsonPath("$.estado").value(true))
         .andExpect(jsonPath("$.contrasena").doesNotExist())

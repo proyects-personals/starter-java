@@ -54,7 +54,7 @@ class MovementsUseCaseTest {
     return new com.banking.domain.models.account.AccountResponseModel(
         numero,
         new com.banking.domain.models.client.ClientResponseModel(
-            1L, "Jose Lema", "Otavalo sn y principal", "098254785", true),
+            1L, "JOSE LEMA", "OTAVALO SN Y PRINCIPAL", "098254785", true),
         TipoMovimiento.DEPOSITO != null ? com.banking.domain.entity.TipoCuenta.AHORROS : null,
         new BigDecimal("2000.00"),
         new BigDecimal("2050.00"),
@@ -75,7 +75,7 @@ class MovementsUseCaseTest {
     assertThat(response.valor()).isEqualByComparingTo("50.00");
     assertThat(response.saldo()).isEqualByComparingTo("2050.00");
     assertThat(response.cuenta().numeroCuenta()).isEqualTo("478758");
-    assertThat(response.cuenta().cliente().nombre()).isEqualTo("Jose Lema");
+    assertThat(response.cuenta().cliente().nombre()).isEqualTo("JOSE LEMA");
   }
 
   @Test
@@ -158,14 +158,14 @@ class MovementsUseCaseTest {
         .thenReturn(
             List.of(
                 new MovementListItemModel(
-                    LocalDate.now(), "Marianela Montalvo", "478758", "AHORROS",
+                    LocalDate.now(), "MARIANELA MONTALVO", "478758", "AHORROS",
                     new BigDecimal("2000.00"), true, new BigDecimal("-575.00"), new BigDecimal("1425.00"))));
 
     var filas = movementsUseCase.listarPorCliente(2L, null, null);
 
     assertThat(filas).hasSize(1);
     var fila = filas.getFirst();
-    assertThat(fila.cliente()).isEqualTo("Marianela Montalvo");
+    assertThat(fila.cliente()).isEqualTo("MARIANELA MONTALVO");
     assertThat(fila.numeroCuenta()).isEqualTo("478758");
     assertThat(fila.tipo()).isEqualTo("AHORROS");
     assertThat(fila.saldoInicial()).isEqualByComparingTo("2000.00");

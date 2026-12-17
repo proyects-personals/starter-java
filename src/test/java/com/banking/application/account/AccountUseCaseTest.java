@@ -50,14 +50,14 @@ class AccountUseCaseTest {
   private ClienteEntity clienteActivo() {
     ClienteEntity cliente = new ClienteEntity();
     cliente.setPersonaId(1L);
-    cliente.setNombre("Jose Lema");
+    cliente.setNombre("JOSE LEMA");
     cliente.setEstado(true);
     return cliente;
   }
 
   private com.banking.domain.models.client.ClientResponseModel clienteModel() {
     return new com.banking.domain.models.client.ClientResponseModel(
-        1L, "Jose Lema", "Otavalo sn y principal", "098254785", true);
+        1L, "JOSE LEMA", "OTAVALO SN Y PRINCIPAL", "098254785", true);
   }
 
   @Test
@@ -111,7 +111,7 @@ class AccountUseCaseTest {
     AccountResponseModel response = accountUseCase.porNumero("478758");
 
     assertThat(response.numeroCuenta()).isEqualTo("478758");
-    assertThat(response.cliente().nombre()).isEqualTo("Jose Lema");
+    assertThat(response.cliente().nombre()).isEqualTo("JOSE LEMA");
     assertThat(response.saldoDisponible()).isEqualByComparingTo("1425.00");
   }
 }

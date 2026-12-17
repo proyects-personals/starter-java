@@ -43,18 +43,18 @@ class ClientUseCaseTest {
   }
 
   private ClientRequestModel request() {
-    return new ClientRequestModel("Jose Lema", "Otavalo sn y principal", "098254785", "1234", null);
+    return new ClientRequestModel("JOSE LEMA", "OTAVALO SN Y PRINCIPAL", "098254785", "1234", null);
   }
 
   @Test
   @DisplayName("Crear cliente correctamente")
   void crearClienteCorrectamente() {
     when(clientRepository.guardar(any(ClientRequestModel.class), anyString()))
-        .thenReturn(new ClientResponseModel(1L, "Jose Lema", "Otavalo sn y principal", "098254785", true));
+        .thenReturn(new ClientResponseModel(1L, "JOSE LEMA", "OTAVALO SN Y PRINCIPAL", "098254785", true));
 
     ClientResponseModel response = clientUseCase.crear(request());
 
-    assertThat(response.nombre()).isEqualTo("Jose Lema");
+    assertThat(response.nombre()).isEqualTo("JOSE LEMA");
     assertThat(response.estado()).isTrue();
   }
 

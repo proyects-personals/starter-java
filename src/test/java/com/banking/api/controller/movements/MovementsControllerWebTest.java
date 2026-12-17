@@ -38,7 +38,7 @@ class MovementsControllerWebTest {
   @Test
   void registrarMovimientoResponde201() throws Exception {
     var cliente = new com.banking.domain.models.client.ClientResponseModel(
-        1L, "Jose Lema", "Otavalo sn y principal", "098254785", true);
+        1L, "JOSE LEMA", "OTAVALO SN Y PRINCIPAL", "098254785", true);
     var cuenta = new com.banking.domain.models.account.AccountResponseModel(
         "478758", cliente, com.banking.domain.entity.TipoCuenta.AHORROS,
         new BigDecimal("2000.00"), new BigDecimal("700.00"), true);
@@ -67,7 +67,7 @@ class MovementsControllerWebTest {
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.movimientoId").value(1))
         .andExpect(jsonPath("$.cuenta.numeroCuenta").value("478758"))
-        .andExpect(jsonPath("$.cuenta.cliente.nombre").value("Jose Lema"))
+        .andExpect(jsonPath("$.cuenta.cliente.nombre").value("JOSE LEMA"))
         .andExpect(jsonPath("$.valor").value(600.00))
         .andExpect(jsonPath("$.saldo").value(700.00));
   }
