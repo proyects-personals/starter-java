@@ -92,9 +92,9 @@ CREATE INDEX idx_movimiento_fecha ON movimiento (fecha);
 -- ===== Datos: clientes (caso de uso 1) =====
 -- Contrasenas cifradas con BCrypt: 1234, 5678, 1245.
 INSERT INTO persona (nombre, genero, edad, identificacion, direccion, telefono) VALUES
-  ('Jose Lema', 'MASCULINO', 30, 'LEMA-001', 'Otavalo sn y principal', '098254785'),
-  ('Marianela Montalvo', 'FEMENINO', 28, 'MONT-001', 'Amazonas y NNUU', '097548965'),
-  ('Juan Osorio', 'MASCULINO', 32, 'OSOR-001', '13 junio y Equinoccial', '098874587');
+  ('JOSE LEMA', 'MASCULINO', 30, 'LEMA-001', 'OTAVALO SN Y PRINCIPAL', '098254785'),
+  ('MARIANELA MONTALVO', 'FEMENINO', 28, 'MONT-001', 'AMAZONAS Y NNUU', '097548965'),
+  ('JUAN OSORIO', 'MASCULINO', 32, 'OSOR-001', '13 JUNIO Y EQUINOCCIAL', '098874587');
 
 INSERT INTO cliente (cliente_id, contrasena, estado) VALUES
   (1, '$2a$10$41LGz27.OzDQCaWu0K5eqOlzFzKy4rYOGU7ePpn4/DYEONMjwZoQS', TRUE),

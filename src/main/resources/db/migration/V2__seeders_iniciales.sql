@@ -6,8 +6,9 @@
 
 -- ===== Caso 1: clientes =====
 -- Contrasenas cifradas con BCrypt: 1234, 5678, 1245.
+-- Los datos de texto se registran en MAYUSCULAS por consistencia.
 INSERT INTO persona (nombre, genero, edad, identificacion, direccion, telefono)
-SELECT 'Jose Lema', 'MASCULINO', 30, 'LEMA-001', 'Otavalo sn y principal', '098254785'
+SELECT 'JOSE LEMA', 'MASCULINO', 30, 'LEMA-001', 'OTAVALO SN Y PRINCIPAL', '098254785'
 WHERE NOT EXISTS (SELECT 1 FROM persona WHERE identificacion = 'LEMA-001');
 
 INSERT INTO cliente (cliente_id, contrasena, estado)
@@ -16,7 +17,7 @@ FROM persona p WHERE p.identificacion = 'LEMA-001'
 ON CONFLICT (cliente_id) DO NOTHING;
 
 INSERT INTO persona (nombre, genero, edad, identificacion, direccion, telefono)
-SELECT 'Marianela Montalvo', 'FEMENINO', 28, 'MONT-001', 'Amazonas y NNUU', '097548965'
+SELECT 'MARIANELA MONTALVO', 'FEMENINO', 28, 'MONT-001', 'AMAZONAS Y NNUU', '097548965'
 WHERE NOT EXISTS (SELECT 1 FROM persona WHERE identificacion = 'MONT-001');
 
 INSERT INTO cliente (cliente_id, contrasena, estado)
@@ -25,7 +26,7 @@ FROM persona p WHERE p.identificacion = 'MONT-001'
 ON CONFLICT (cliente_id) DO NOTHING;
 
 INSERT INTO persona (nombre, genero, edad, identificacion, direccion, telefono)
-SELECT 'Juan Osorio', 'MASCULINO', 32, 'OSOR-001', '13 junio y Equinoccial', '098874587'
+SELECT 'JUAN OSORIO', 'MASCULINO', 32, 'OSOR-001', '13 JUNIO Y EQUINOCCIAL', '098874587'
 WHERE NOT EXISTS (SELECT 1 FROM persona WHERE identificacion = 'OSOR-001');
 
 INSERT INTO cliente (cliente_id, contrasena, estado)
