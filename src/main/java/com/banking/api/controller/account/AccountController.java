@@ -57,9 +57,9 @@ public class AccountController {
   @Operation(
       summary = "Crear cuenta",
       description =
-          "Genera un numero de cuenta unico de 10 digitos. Si saldoInicial > 0 se registra ademas "
-              + "como DEPOSITO de apertura en movimientos y actualiza la tabla saldo. "
-              + "La respuesta incluye el cliente anidado como objeto.")
+          "Genera un numero de cuenta unico de 10 digitos. El saldoInicial queda registrado en la "
+              + "tabla saldo como saldo_inicial y saldo_actual (saldoDisponible = saldoInicial al "
+              + "crear). La respuesta incluye el cliente anidado como objeto.")
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Cuenta creada"),
     @ApiResponse(responseCode = "400", description = "Datos invalidos"),
