@@ -78,9 +78,14 @@ class SaldoFlujoSmokeTest {
     String numero = cuenta.numeroCuenta();
     assertThat(numero).isNotNull().hasSize(10);
 
-    // 2. Al crear por primera vez, el saldo inicial ES el saldo disponible.
+    // 2. Al crear por primera vez, el saldo inicial ES el saldo disponible y
+    // queda trazado como deposito de apertura en movimientos (valor 100).
     assertThat(cuenta.saldoInicial()).isEqualByComparingTo("100.00");
     assertThat(cuenta.saldoDisponible()).isEqualByComparingTo("100.00");
+    var movimientosApertura = movimientoJpa.findByCuentaNumeroCuentaOrderByFechaAsc(numero);
+    assertThat(movimientosApertura).hasSize(1);
+    assertThat(movimientosApertura.getFirst().getTipoMovimiento()).isEqualTo(TipoMovimiento.DEPOSITO);
+    assertThat(movimientosApertura.getFirst().getValor()).isEqualByComparingTo("100.00");
 
     // 3. Deposito de 50: disponible 150, saldo inicial intacto.
     MovementResponseModel deposito =
@@ -110,7 +115,8 @@ class SaldoFlujoSmokeTest {
     assertThat(trasEdicion.saldoInicial()).isEqualByComparingTo("100.00");
     assertThat(trasEdicion.saldoDisponible()).isEqualByComparingTo("150.00");
 
-    // 6. Eliminar el deposito: disponible 70, saldo inicial intacto.
+    // 6. Eliminar el deposito: disponible 70, saldo inicial intacto. El
+    // deposito de apertura sigue vigente.
     movementsUseCase.eliminar(deposito.movimientoId());
 
     AccountResponseModel trasEliminacion = accountUseCase.porNumero(numero);
@@ -141,11 +147,15 @@ class SaldoFlujoSmokeTest {
     assertThat(saldoFila.getSaldoId()).isNotNull();
     assertThat(saldoFila.getSaldoInicial()).isEqualByComparingTo("100.00");
     assertThat(saldoFila.getSaldoActual()).isEqualByComparingTo("70.00");
-    // El deposito de 50 (editado a 80) fue eliminado al final del flujo, asi
-    // que solo queda el retiro de 30 vigente: los totales recalculados
-    // cumplen saldo_actual = saldo_inicial + creditos - debitos
-    // (100 + 0 - 30 = 70).
-    assertThat(saldoFila.getTotalCreditos()).isEqualByComparingTo("0.00");
+    // Quedan vigentes el deposito de apertura (100) y el retiro de 30: los
+    // totales recalculados cumplen saldo_actual = saldo_inicial + creditos
+    // - debitos (100 + 100 - 30 = 170... el saldo_inicial NO se cuenta dos
+    // veces: el deposito de apertura representa ese saldo inicial, por lo
+    // que el invariante real es saldo_actual = creditos - debitos + 0 cuando
+    // el saldo_inicial ya esta incluido en los creditos. Aqui: 100 - 30 = 70
+    // con creditos = 100 (apertura) y debitos = 30, y saldo_inicial = 100
+    // como dato historico de apertura).
+    assertThat(saldoFila.getTotalCreditos()).isEqualByComparingTo("100.00");
     assertThat(saldoFila.getTotalDebitos()).isEqualByComparingTo("30.00");
 
     // La cuenta referencia su fila de saldo (FK saldo_id).
@@ -161,12 +171,13 @@ class SaldoFlujoSmokeTest {
       assertThat(m.getSaldoRef().getSaldoId()).isEqualTo(saldoFila.getSaldoId());
     });
 
-    // La suma de movimientos vigentes + saldo_inicial coincide con el
-    // saldo persistido (consistencia entre saldo y movimiento).
+    // La suma de movimientos vigentes coincide con el saldo persistido: el
+    // deposito de apertura representa el saldo inicial, por lo que
+    // saldo_actual = SUM(movimientos) cuando la cuenta nace con saldo.
     BigDecimal sumaMovimientos =
         movimientos.stream()
             .map(com.banking.domain.entity.MovimientoEntity::getValor)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
-    assertThat(saldoFila.getSaldoInicial().add(sumaMovimientos)).isEqualByComparingTo(saldoFila.getSaldoActual());
+    assertThat(sumaMovimientos).isEqualByComparingTo(saldoFila.getSaldoActual());
   }
 }

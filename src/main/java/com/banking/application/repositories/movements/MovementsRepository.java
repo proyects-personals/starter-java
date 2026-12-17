@@ -108,6 +108,36 @@ public class MovementsRepository extends MovementsRepositoryAbstract {
 
     return movementsMapper.toResponseModel(guardado);
   }
+
+  @Override
+  public void registrarApertura(CuentaEntity cuenta, BigDecimal saldoInicial) {
+    if (saldoInicial == null || saldoInicial.signum() <= 0) {
+      return;
+    }
+
+    // La fila de saldo vigente de la cuenta recien creada.
+    com.banking.domain.entity.SaldoEntity saldoVigente =
+        saldoService
+            .buscarPorNumeroCuenta(cuenta.getNumeroCuenta())
+            .orElseThrow(
+                () ->
+                    new com.banking.application.shared.exception.TransaccionInvalidaException(
+                        "La cuenta no tiene una fila de saldo asociada"));
+
+    // El deposito de apertura registra el saldo inicial con su valor (no lo
+    // suma: el saldo_actual ya es el saldo_inicial al crear la cuenta).
+    MovimientoEntity apertura = new MovimientoEntity();
+    apertura.setCuenta(cuenta);
+    apertura.setSaldoRef(saldoVigente);
+    apertura.setFecha(java.time.LocalDateTime.now());
+    apertura.setTipoMovimiento(TipoMovimiento.DEPOSITO);
+    apertura.setValor(saldoInicial);
+    movementsService.guardar(apertura);
+
+    // Los totales de creditos incluyen el deposito de apertura; el
+    // saldo_actual no cambia (ya es el saldo_inicial).
+    actualizarFilaSaldo(cuenta, saldoVigente.getSaldoActual());
+  }
   @Override
   public MovementResponseModel editar(Long movimientoId, MovementUpdateRequestModel request) {
     MovimientoEntity original =
